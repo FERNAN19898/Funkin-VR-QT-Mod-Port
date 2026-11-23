@@ -102,7 +102,7 @@ var ovr_mobile_init_config
 var ovr_mobile_performance
 var ovr_mobile_runtime_config_performed = false
 
-const DEBUG = false
+const DEBUG = true
 
 func _ready():
 	if DEBUG:

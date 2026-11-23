@@ -68,10 +68,10 @@ _global_script_class_icons={
 
 [application]
 
-config/name="Friday Night Funkin' VR"
+config/name="Funkin VR - QT Mod Port"
 run/main_scene="res://prototypes/Main.tscn"
 boot_splash/image="res://assets/graphics/splash.png"
-boot_splash/bg_color=Color( 0.046875, 0, 0.375, 1 )
+boot_splash/bg_color=Color( 0, 0, 0, 1 )
 config/icon="res://assets/graphics/icon.png"
 config/windows_native_icon="res://icon.ico"
 config/version="6.0.0"

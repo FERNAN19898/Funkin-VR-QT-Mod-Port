@@ -1447,7 +1447,6 @@ material_override = SubResource( 2 )
 transform = Transform( 0.1, 0, 2.64698e-23, 0, 0.1, 0, 2.64698e-23, 0, 0.1, -9.58216e-17, 0.0311, 0 )
 material_override = SubResource( 3 )
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Left"]
 autoplay = "Default"
@@ -1462,13 +1461,11 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.515, -0.075, 0 )
 transform = Transform( 1, 3.59989e-21, 0, 3.59989e-21, 1, 0, 0, 0, 1, -5.96046e-08, -0.16, 0.75 )
 material_override = SubResource( 8 )
 mesh = SubResource( 9 )
-material/0 = null
 
 [node name="Corner" type="MeshInstance" parent="Left_Lane"]
 transform = Transform( 0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0, -0.161, 0 )
 material_override = SubResource( 10 )
 mesh = SubResource( 11 )
-material/0 = null
 
 [node name="Particles" type="Particles" parent="Left_Lane"]
 transform = Transform( 1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 1.75 )
@@ -1546,7 +1543,6 @@ material_override = SubResource( 19 )
 transform = Transform( 0.1, 0, 2.64698e-23, 0, 0.1, 0, 2.64698e-23, 0, 0.1, 0, 0.0311, 0 )
 material_override = SubResource( 20 )
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Down"]
 autoplay = "Default"
@@ -1561,13 +1557,11 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.175, -0.075, 0 )
 transform = Transform( 1, 3.17637e-21, 1.06581e-14, 4.23516e-22, 1, -1.06581e-14, -1.06581e-14, 1.06581e-14, 1, -2.98023e-08, -0.16, 0.75 )
 material_override = SubResource( 24 )
 mesh = SubResource( 9 )
-material/0 = null
 
 [node name="Corner" type="MeshInstance" parent="Down_Lane"]
 transform = Transform( 0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0, -0.161, 0 )
 material_override = SubResource( 25 )
 mesh = SubResource( 11 )
-material/0 = null
 
 [node name="Particles" type="Particles" parent="Down_Lane"]
 transform = Transform( 1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 1.75 )
@@ -1645,7 +1639,6 @@ material_override = SubResource( 29 )
 transform = Transform( 0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0.031, 4.48183e-17 )
 material_override = SubResource( 30 )
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Up"]
 autoplay = "Default"
@@ -1660,13 +1653,11 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -0.175, -0.075, 0 )
 transform = Transform( 1, 3.59989e-21, 0, 3.59989e-21, 1, 0, 0, 0, 1, -2.98023e-08, -0.16, 0.75 )
 material_override = SubResource( 34 )
 mesh = SubResource( 9 )
-material/0 = null
 
 [node name="Corner" type="MeshInstance" parent="Up_Lane"]
 transform = Transform( 0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0, -0.161, 0 )
 material_override = SubResource( 35 )
 mesh = SubResource( 11 )
-material/0 = null
 
 [node name="Particles" type="Particles" parent="Up_Lane"]
 transform = Transform( 1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 1.75 )
@@ -1723,7 +1714,6 @@ material_override = SubResource( 39 )
 transform = Transform( 0.1, 0, -1.32349e-23, 0, 0.1, 0, -1.32349e-23, 0, 0.1, -1.52001e-17, 0.031, 0 )
 material_override = SubResource( 40 )
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Right"]
 autoplay = "Default"
@@ -1738,13 +1728,11 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -0.515, -0.075, 0 )
 transform = Transform( 1, 3.59989e-21, 0, 3.59989e-21, 1, 0, 0, 0, 1, -5.96046e-08, -0.16, 0.75 )
 material_override = SubResource( 44 )
 mesh = SubResource( 9 )
-material/0 = null
 
 [node name="Corner" type="MeshInstance" parent="Right_Lane"]
 transform = Transform( 0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, 0, -0.161, 0 )
 material_override = SubResource( 45 )
 mesh = SubResource( 11 )
-material/0 = null
 
 [node name="Particles" type="Particles" parent="Right_Lane"]
 transform = Transform( 1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 1.75 )

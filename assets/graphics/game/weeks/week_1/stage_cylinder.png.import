@@ -4,16 +4,15 @@ importer="texture"
 type="StreamTexture"
 path.s3tc="res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.s3tc.stex"
 path.etc2="res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.etc2.stex"
-path.etc="res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.etc.stex"
 metadata={
-"imported_formats": [ "s3tc", "etc2", "etc" ],
+"imported_formats": [ "s3tc", "etc2" ],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/graphics/game/weeks/week_1/stage_cylinder.png"
-dest_files=[ "res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.s3tc.stex", "res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.etc2.stex", "res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.etc.stex" ]
+dest_files=[ "res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.s3tc.stex", "res://.import/stage_cylinder.png-4488cb4b3bd74a1d77561f5263637d73.etc2.stex" ]
 
 [params]
 
@@ -31,6 +30,7 @@ process/fix_alpha_border=true
 process/premult_alpha=false
 process/HDR_as_SRGB=false
 process/invert_color=false
+process/normal_map_invert_y=false
 stream=false
 size_limit=0
 detect_3d=false

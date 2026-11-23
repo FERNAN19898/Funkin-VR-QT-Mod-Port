@@ -1,0 +1,61 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://assets/models/chars/qt_kb/QT_KB.glb" type="PackedScene" id=1]
+[ext_resource path="res://scripts/game/chars/QT_KB.gd" type="Script" id=2]
+
+[node name="QT_KB" instance=ExtResource( 1 )]
+script = ExtResource( 2 )
+
+[node name="BoneAttachment" parent="Bone_19/Skeleton" index="0"]
+transform = Transform( 0.975344, -0.190201, -0.111925, -0.092123, 0.109964, -0.989657, 0.200542, 0.975567, 0.0897307, 0.0159034, 0.709954, 0.152892 )
+
+[node name="BoneAttachment2" parent="Bone_19/Skeleton" index="1"]
+transform = Transform( -0.605751, 0.274544, 0.746787, 0.649267, -0.371965, 0.663396, 0.45991, 0.886717, 0.0470662, 0.189663, 0.340572, 0.318799 )
+
+[node name="BoneAttachment3" parent="Bone_19/Skeleton" index="2"]
+transform = Transform( -0.300118, 0.738267, 0.604062, 0.275882, 0.673368, -0.685904, -0.913136, -0.0392027, -0.405764, 0.190881, 0.490023, 0.104096 )
+
+[node name="BoneAttachment4" parent="Bone_19/Skeleton" index="3"]
+transform = Transform( -0.986174, -0.0578074, 0.155301, -0.0931228, -0.581874, -0.807929, 0.13707, -0.811221, 0.568447, -0.108883, 0.279734, -0.447856 )
+
+[node name="BoneAttachment5" parent="Bone_19/Skeleton" index="4"]
+transform = Transform( -0.906978, -0.419672, -0.0355774, -0.00496108, -0.0738202, 0.997259, -0.421148, 0.904669, 0.0648713, -0.183601, 0.0759791, 0.159266 )
+
+[node name="BoneAttachment6" parent="Bone_19/Skeleton" index="5"]
+transform = Transform( -0.966136, 0.257821, 0.0104306, -0.00497942, -0.0590452, 0.998243, 0.257984, 0.964387, 0.0583296, 0.182194, 0.0903912, 0.0755108 )
+
+[node name="BoneAttachment7" parent="Bone_63/Skeleton2" index="0"]
+transform = Transform( 0.883947, 0.466626, 0.0299777, -0.467583, 0.881835, 0.0610978, 0.00207446, -0.0680242, 0.997681, 0.38762, 1.96231, -0.45995 )
+
+[node name="BoneAttachment8" parent="Bone_63/Skeleton2" index="1"]
+transform = Transform( -0.955287, 0.270513, -0.119377, -0.227789, -0.415878, 0.88043, 0.188521, 0.868256, 0.458903, 0.613994, 0.738701, 0.247011 )
+
+[node name="BoneAttachment9" parent="Bone_63/Skeleton2" index="2"]
+transform = Transform( -0.935319, 0.227905, -0.270626, -0.233451, 0.177223, 0.956082, 0.265857, 0.957419, -0.112555, 0.600033, 0.924997, 0.306373 )
+
+[node name="BoneAttachment10" parent="Bone_63/Skeleton2" index="3"]
+transform = Transform( -0.963999, -0.10268, -0.245281, -0.248787, 0.673916, 0.695659, 0.0938687, 0.731638, -0.6752, 0.511258, 1.0654, 0.208405 )
+
+[node name="BoneAttachment11" parent="Bone_63/Skeleton2" index="4"]
+transform = Transform( -0.935969, -0.328041, -0.127875, -0.340752, 0.93539, 0.0945207, 0.0886059, 0.132042, -0.987276, 0.453454, 1.11563, 0.0209214 )
+
+[node name="BoneAttachment12" parent="Bone_63/Skeleton2" index="5"]
+transform = Transform( -0.81269, -0.409077, 0.414959, 0.549389, -0.300613, 0.779617, -0.194181, 0.861561, 0.469048, -0.518847, 0.728857, 0.0795444 )
+
+[node name="BoneAttachment13" parent="Bone_63/Skeleton2" index="6"]
+transform = Transform( -0.8364, -0.0395897, 0.546688, 0.533955, 0.166433, 0.828971, -0.123806, 0.985257, -0.118065, -0.420156, 0.870009, 0.130071 )
+
+[node name="BoneAttachment14" parent="Bone_63/Skeleton2" index="7"]
+transform = Transform( -0.815596, 0.151058, 0.558556, 0.501207, 0.66679, 0.551527, -0.289127, 0.729775, -0.619542, -0.354047, 0.998168, 0.0571768 )
+
+[node name="BoneAttachment15" parent="Bone_63/Skeleton2" index="8"]
+transform = Transform( -0.88173, 0.411442, 0.230799, 0.402377, 0.911298, -0.0873411, -0.246263, 0.0158572, -0.969073, -0.288176, 1.05207, -0.128949 )
+
+[node name="BoneAttachment16" parent="Bone_63/Skeleton2" index="9"]
+transform = Transform( -0.379906, 0.429489, -0.819275, -0.156049, 0.843228, 0.514407, 0.911768, 0.323273, -0.253326, 1.17171, 1.79924, -0.399889 )
+
+[node name="BoneAttachment17" parent="Bone_63/Skeleton2" index="10"]
+transform = Transform( -0.585481, 0.66328, 0.466125, 0.383661, -0.279811, 0.880063, 0.714155, 0.694093, -0.0906506, 1.31449, 1.21013, -0.163096 )
+
+[node name="BoneAttachment18" parent="Bone_63/Skeleton2" index="11"]
+transform = Transform( -0.934908, 0.00111608, -0.354888, -0.354532, 0.0419571, 0.934102, 0.0159327, 0.999119, -0.0388306, -0.707299, 1.82516, -0.735946 )

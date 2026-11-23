@@ -4,16 +4,15 @@ importer="texture"
 type="StreamTexture"
 path.s3tc="res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.s3tc.stex"
 path.etc2="res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.etc2.stex"
-path.etc="res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.etc.stex"
 metadata={
-"imported_formats": [ "s3tc", "etc2", "etc" ],
+"imported_formats": [ "s3tc", "etc2" ],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/chars/dad/Dad Texture.png"
-dest_files=[ "res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.s3tc.stex", "res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.etc2.stex", "res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.etc.stex" ]
+dest_files=[ "res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.s3tc.stex", "res://.import/Dad Texture.png-888ee36eda620ddae38de6bd3c3a9934.etc2.stex" ]
 
 [params]
 
@@ -31,6 +30,7 @@ process/fix_alpha_border=true
 process/premult_alpha=false
 process/HDR_as_SRGB=false
 process/invert_color=false
+process/normal_map_invert_y=false
 stream=false
 size_limit=0
 detect_3d=false

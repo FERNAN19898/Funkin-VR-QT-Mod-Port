@@ -233,7 +233,6 @@ visible = false
 transform = Transform( 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 1, 0 )
 material_override = SubResource( 1 )
 mesh = SubResource( 2 )
-material/0 = null
 
 [node name="Dropped_Microphone" type="Spatial" parent="Death_Menu"]
 transform = Transform( 0.007, 0, 0, 0, 0.007, 0, 0, 0, 0.007, 0, 0, 0 )
@@ -313,7 +312,6 @@ bones/13/bound_children = [  ]
 [node name="Microphone" type="MeshInstance" parent="Death_Menu/Dropped_Microphone/Skeleton"]
 mesh = SubResource( 3 )
 skin = SubResource( 4 )
-material/0 = null
 
 [node name="Blue_Balls" type="Spatial" parent="Death_Menu"]
 script = ExtResource( 6 )
@@ -322,23 +320,19 @@ script = ExtResource( 6 )
 transform = Transform( -8.74228e-09, 0, -0.2, 0, 0.2, 0, 0.2, 0, -8.74228e-09, 0.05, 0.35, -0.187 )
 material_override = SubResource( 5 )
 mesh = SubResource( 6 )
-material/0 = null
 
 [node name="Bulb" type="MeshInstance" parent="Death_Menu/Blue_Balls/Ball1"]
 material_override = SubResource( 7 )
 mesh = SubResource( 8 )
-material/0 = null
 
 [node name="Ball2" type="MeshInstance" parent="Death_Menu/Blue_Balls"]
 transform = Transform( -8.74228e-09, 0, -0.2, 0, 0.2, 0, 0.2, 0, -8.74228e-09, -0.05, 0.35, -0.187 )
 material_override = SubResource( 5 )
 mesh = SubResource( 6 )
-material/0 = null
 
 [node name="Bulb" type="MeshInstance" parent="Death_Menu/Blue_Balls/Ball2"]
 material_override = SubResource( 7 )
 mesh = SubResource( 8 )
-material/0 = null
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Death_Menu/Blue_Balls"]
 anims/Beat_Hit = SubResource( 9 )
@@ -347,7 +341,6 @@ anims/Beat_Hit = SubResource( 9 )
 transform = Transform( 0.3, 0, 0, 0, -4.37114e-08, -0.3, 0, 1, -1.31134e-08, 0, 1, -1.25 )
 material_override = SubResource( 10 )
 mesh = SubResource( 11 )
-material/0 = null
 script = ExtResource( 6 )
 beat_interval = 2
 
@@ -388,7 +381,6 @@ visible = false
 transform = Transform( 0.19, 0, 0, 0, 0.19, 0, 0, 0, 1, 0, 1, -1.25 )
 material_override = SubResource( 16 )
 mesh = SubResource( 17 )
-material/0 = null
 
 [node name="Pause_Info_VP" type="Viewport" parent="Pause_Menu"]
 size = Vector2( 912, 117 )
@@ -410,7 +402,6 @@ valign = 1
 transform = Transform( 0.05, 0, 0, 0, 0.05, 0, 0, 0, 1, 0, 0.874322, -1.25 )
 material_override = SubResource( 21 )
 mesh = SubResource( 22 )
-material/0 = null
 
 [node name="Pause_Music" type="AudioStreamPlayer" parent="Pause_Menu"]
 stream = ExtResource( 5 )
@@ -424,7 +415,6 @@ visible = false
 transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5 )
 material_override = SubResource( 23 )
 mesh = SubResource( 24 )
-material/0 = null
 
 [node name="Right_Box" type="Spatial" parent="."]
 transform = Transform( 0.1, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, 0, 0 )
@@ -434,4 +424,3 @@ visible = false
 transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5 )
 material_override = SubResource( 23 )
 mesh = SubResource( 24 )
-material/0 = null

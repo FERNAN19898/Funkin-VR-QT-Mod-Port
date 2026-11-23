@@ -1,0 +1,79 @@
+[gd_scene load_steps=10 format=2]
+
+[ext_resource path="res://assets/models/stages/qt_week/floor_tex.jpg" type="Texture" id=1]
+[ext_resource path="res://assets/models/stages/qt_week/right_wall_tex.png" type="Texture" id=2]
+[ext_resource path="res://assets/models/stages/qt_week/left_wall_tex.jpg" type="Texture" id=3]
+[ext_resource path="res://assets/models/stages/qt_week/floor_tex_3.jpg" type="Texture" id=5]
+
+[sub_resource type="ORMSpatialMaterial" id=5]
+albedo_color = Color( 0.309804, 0.309804, 0.345098, 1 )
+albedo_texture = ExtResource( 5 )
+
+[sub_resource type="SpatialMaterial" id=1]
+albedo_color = Color( 0.980392, 0.501961, 0.615686, 1 )
+albedo_texture = ExtResource( 1 )
+
+[sub_resource type="SpatialMaterial" id=2]
+albedo_color = Color( 0.85098, 0.54902, 0.65098, 1 )
+albedo_texture = ExtResource( 3 )
+
+[sub_resource type="SpatialMaterial" id=3]
+albedo_color = Color( 0.85, 0.55, 0.65, 1 )
+albedo_texture = ExtResource( 2 )
+
+[sub_resource type="Environment" id=7]
+background_mode = 1
+background_color = Color( 0.82, 0.56, 0.68, 1 )
+ambient_light_color = Color( 0.85, 0.68, 0.75, 1 )
+ambient_light_energy = 0.6
+fog_enabled = true
+fog_color = Color( 0.82, 0.56, 0.68, 1 )
+fog_depth_end = 16.0
+
+[node name="Street_Cute" type="Spatial"]
+
+[node name="Main_Light" type="DirectionalLight" parent="."]
+transform = Transform( 0.866025, -0.353553, 0.353554, 0, 0.707107, 0.707106, -0.5, -0.612372, 0.612373, -0.0125865, 4.98822, 2.02029 )
+light_energy = 1.1
+
+[node name="Floor" type="Spatial" parent="."]
+
+[node name="Behind" type="CSGBox" parent="Floor"]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0907496, -0.262833, 16.2065 )
+width = 12.0
+height = 0.5
+depth = 16.8617
+material = SubResource( 5 )
+
+[node name="Center" type="CSGBox" parent="Floor"]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0103398, -0.260407, 0.0400343 )
+width = 12.0
+height = 0.5
+depth = 16.8617
+material = SubResource( 1 )
+
+[node name="Walls" type="Spatial" parent="."]
+
+[node name="Left" type="CSGBox" parent="Walls"]
+transform = Transform( 1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, -6.16682, 4.00945, -0.462391 )
+width = 0.5
+height = 16.0
+depth = 8.0
+material = SubResource( 2 )
+
+[node name="Right" type="CSGBox" parent="Walls"]
+transform = Transform( -1, 0, 0, 0, 4.37114e-08, 1, 0, -1, 4.37114e-08, 5.99201, 2.52741, -0.372176 )
+width = 0.5
+height = 16.0
+depth = 8.0
+material = SubResource( 3 )
+
+[node name="Back" type="CSGBox" parent="Walls"]
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, -8.25 )
+width = 12.5
+height = 8.0
+depth = 0.5
+material = SubResource( 3 )
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource( 7 )
