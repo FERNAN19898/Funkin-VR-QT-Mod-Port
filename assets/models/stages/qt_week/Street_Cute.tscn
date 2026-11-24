@@ -1,8 +1,9 @@
-[gd_scene load_steps=10 format=2]
+[gd_scene load_steps=12 format=2]
 
 [ext_resource path="res://assets/models/stages/qt_week/floor_tex.jpg" type="Texture" id=1]
 [ext_resource path="res://assets/models/stages/qt_week/right_wall_tex.png" type="Texture" id=2]
 [ext_resource path="res://assets/models/stages/qt_week/left_wall_tex.jpg" type="Texture" id=3]
+[ext_resource path="res://assets/models/stages/qt_week/elements/tv/TV.tscn" type="PackedScene" id=4]
 [ext_resource path="res://assets/models/stages/qt_week/floor_tex_3.jpg" type="Texture" id=5]
 
 [sub_resource type="ORMSpatialMaterial" id=5]
@@ -17,9 +18,13 @@ albedo_texture = ExtResource( 1 )
 albedo_color = Color( 0.85098, 0.54902, 0.65098, 1 )
 albedo_texture = ExtResource( 3 )
 
+[sub_resource type="ORMSpatialMaterial" id=8]
+albedo_color = Color( 0.85098, 0.54902, 0.65098, 1 )
+albedo_texture = ExtResource( 2 )
+
 [sub_resource type="SpatialMaterial" id=3]
 albedo_color = Color( 0.85, 0.55, 0.65, 1 )
-albedo_texture = ExtResource( 2 )
+albedo_texture = ExtResource( 3 )
 
 [sub_resource type="Environment" id=7]
 background_mode = 1
@@ -62,18 +67,24 @@ depth = 8.0
 material = SubResource( 2 )
 
 [node name="Right" type="CSGBox" parent="Walls"]
-transform = Transform( -1, 0, 0, 0, 4.37114e-08, 1, 0, -1, 4.37114e-08, 5.99201, 2.52741, -0.372176 )
+transform = Transform( -1, 0, 0, 0, 4.37114e-08, 1, 0, -1, 4.37114e-08, 5.96994, 3.87689, -0.00494504 )
 width = 0.5
-height = 16.0
-depth = 8.0
-material = SubResource( 3 )
+height = 16.5481
+depth = 8.18603
+material = SubResource( 8 )
 
 [node name="Back" type="CSGBox" parent="Walls"]
-transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, -8.25 )
-width = 12.5
-height = 8.0
+transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 2.22216, 3.75, -8.25 )
+width = 16.5296
+height = 8.44428
 depth = 0.5
 material = SubResource( 3 )
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource( 7 )
+
+[node name="TV" parent="." instance=ExtResource( 4 )]
+transform = Transform( 8, 0, 0, 0, 8, 0, 0, 0, 8, 0.0306323, 0.149811, -7.07137 )
+__meta__ = {
+"_edit_group_": true
+}

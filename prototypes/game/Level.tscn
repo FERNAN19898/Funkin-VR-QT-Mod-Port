@@ -215,7 +215,6 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.225, 0.075 )
 material_override = SubResource( 3 )
 cast_shadow = 0
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="Opponent_Bar" type="Spatial" parent="HUD/Health_Bar"]
 transform = Transform( -4.37114e-08, -0.5, 0, 1, -2.18557e-08, 0, 0, 0, 1, -1.225, 0, 0 )
@@ -225,7 +224,6 @@ transform = Transform( 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.225, 0.075 )
 material_override = SubResource( 5 )
 cast_shadow = 0
 mesh = SubResource( 4 )
-material/0 = null
 
 [node name="Icons" type="Spatial" parent="HUD/Health_Bar"]
 transform = Transform( 1, -1.57773e-28, 1.49012e-07, 0, 1, 1.05879e-21, -1.49012e-07, -1.05879e-21, 1, -5.68434e-14, 0, 0.11 )

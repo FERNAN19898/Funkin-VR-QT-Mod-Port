@@ -106,5 +106,14 @@
 		"category": "qt",
 		"extension": "ogg",
 		"chart_type": 0
+	},
+	"termination": {
+		"char_name": "KB",
+		"week_filename": "QT_Week",
+		"icon_idx": 70,
+		"corrected_name": "Termination",
+		"category": "qt",
+		"extension": "ogg",
+		"chart_type": 0
 	}
 }

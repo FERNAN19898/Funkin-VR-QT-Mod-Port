@@ -6,7 +6,14 @@ const MAX_PITCH_DEG = 15.0
 const HEAD_TRACK_SPEED = 8.0
 const WEIGHT_BLEND_SPEED = 6.0
 const HEAD_TARGET_Y_OFFSET = -0.15
-const SUSTAIN_HOLD_RATIO = 0.45
+const ANIM_FPS = 24.0
+# Rango [frame_inicio, frame_fin] (a 24 FPS) que se repite en bucle durante una sustain
+const SUSTAIN_LOOP_FRAMES = {
+	"Left": [5, 8],
+	"Down": [5, 8],
+	"Up": [5, 8],
+	"Right": [5, 8]
+}
 
 var _skeleton: Skeleton = null
 var _head_bone_idx = -1
@@ -14,7 +21,6 @@ var _head_weight = 0.0
 var _current_head_quat = Quat.IDENTITY
 var _has_head_quat = false
 var _sustain_remaining = 0.0
-var _sustain_paused = false
 
 func on_ready():
 	.on_ready()
@@ -49,22 +55,21 @@ func set_up_anim_info():
 func _sync_anim_players(anim):
 	var cur_anim_dict = anim_dicts[anim]
 	var speed = 2.1 if cur_anim_dict[0] == "Idle" else 1.0
-	if anim_player_list.size() > 0:
-		anim_player_list[0].playback_speed = 1.0
 	anim_player_list[0].play(cur_anim_dict[0], 0.08, speed)
 
 func play_anim(anim, hold_or_sustain_time = 0, overriding_time = false, uninterrupted = false):
 	if !uninterrupted_anim:
-		_sustain_paused = false
 		_sustain_remaining = hold_or_sustain_time if (!overriding_time && hold_or_sustain_time > 0) else 0.0
 	.play_anim(anim, hold_or_sustain_time, overriding_time, uninterrupted)
+
+func idle():
+	if _sustain_remaining > 0.0:
+		return
+	.idle()
 
 func stop():
 	.stop()
 	_sustain_remaining = 0.0
-	_sustain_paused = false
-	if anim_player_list.size() > 0:
-		anim_player_list[0].playback_speed = 1.0
 	if _skeleton && _head_bone_idx != -1:
 		_head_weight = 0.0
 		_has_head_quat = false
@@ -76,26 +81,21 @@ func _process(delta):
 	_update_head_tracking(delta)
 
 func _update_sustain_loop(delta):
-	if anim_player_list.empty():
+	if _sustain_remaining <= 0.0 || anim_player_list.empty():
 		return
 	var anim_player: AnimationPlayer = anim_player_list[0]
 	var cur_anim = anim_player.assigned_animation
-	if cur_anim == "" || cur_anim == "Idle":
+	if cur_anim == "" || cur_anim == "Idle" || !(cur_anim in SUSTAIN_LOOP_FRAMES):
 		_sustain_remaining = 0.0
-		_sustain_paused = false
-		anim_player.playback_speed = 1.0
 		return
 	
+	_sustain_remaining -= delta
 	if _sustain_remaining > 0.0:
-		_sustain_remaining -= delta
-		var hold_pos = anim_player.current_animation_length * SUSTAIN_HOLD_RATIO
-		if !_sustain_paused && anim_player.current_animation_position >= hold_pos:
-			_sustain_paused = true
-			anim_player.seek(hold_pos, true)
-			anim_player.playback_speed = 0.0
-	elif _sustain_paused:
-		_sustain_paused = false
-		anim_player.playback_speed = 1.0
+		var frames = SUSTAIN_LOOP_FRAMES[cur_anim]
+		var start_sec = frames[0] / ANIM_FPS
+		var end_sec = min(frames[1] / ANIM_FPS, anim_player.current_animation_length)
+		if end_sec > start_sec && anim_player.current_animation_position >= end_sec:
+			anim_player.seek(start_sec, true)
 
 func _update_head_tracking(delta):
 	if !_skeleton || _head_bone_idx == -1:
