@@ -434,14 +434,12 @@ transform = Transform( 0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, 0 )
 visible = false
 material_override = SubResource( 2 )
 mesh = SubResource( 3 )
-material/0 = null
 
 [node name="Screen_Wipe_GLES2" type="MeshInstance" parent="ARVRCamera"]
 transform = Transform( 0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, 0 )
 visible = false
 material_override = SubResource( 4 )
 mesh = SubResource( 3 )
-material/0 = null
 
 [node name="Screen_Anim" type="AnimationPlayer" parent="ARVRCamera"]
 anims/Death_Fade = SubResource( 5 )
@@ -469,7 +467,6 @@ collide_with_bodies = false
 transform = Transform( 0.025, 0, 0, 0, 0.025, 0, 0, 0, 0.025, 0, 0, 0 )
 material_override = SubResource( 14 )
 mesh = SubResource( 15 )
-material/0 = null
 
 [node name="Tween" type="Tween" parent="Left_Hand"]
 
@@ -490,7 +487,6 @@ collide_with_bodies = false
 transform = Transform( 0.025, 0, 0, 0, 0.025, 0, 0, 0, 0.025, 0, 0, 0 )
 material_override = SubResource( 14 )
 mesh = SubResource( 15 )
-material/0 = null
 
 [node name="Tween" type="Tween" parent="Right_Hand"]
 

@@ -7,13 +7,15 @@ const HEAD_TRACK_SPEED = 8.0
 const WEIGHT_BLEND_SPEED = 6.0
 const HEAD_TARGET_Y_OFFSET = -0.15
 const ANIM_FPS = 24.0
-# Rango [frame_inicio, frame_fin] (a 24 FPS) que se repite en bucle durante una sustain
+
 const SUSTAIN_LOOP_FRAMES = {
 	"Left": [5, 8],
 	"Down": [5, 8],
 	"Up": [5, 8],
 	"Right": [5, 8]
 }
+
+var idle_speed = 2.1
 
 var _skeleton: Skeleton = null
 var _head_bone_idx = -1
@@ -54,7 +56,7 @@ func set_up_anim_info():
 
 func _sync_anim_players(anim):
 	var cur_anim_dict = anim_dicts[anim]
-	var speed = 2.1 if cur_anim_dict[0] == "Idle" else 1.0
+	var speed = idle_speed if cur_anim_dict[0] == "Idle" else 1.0
 	anim_player_list[0].play(cur_anim_dict[0], 0.08, speed)
 
 func play_anim(anim, hold_or_sustain_time = 0, overriding_time = false, uninterrupted = false):
@@ -113,7 +115,6 @@ func _update_head_tracking(delta):
 		_skeleton.set_bone_global_pose_override(_head_bone_idx, Transform(), 0.0, false)
 		return
 	
-	# Evaluar primero la pose limpia (sin nuestro override) para evitar retroalimentación
 	_skeleton.set_bone_global_pose_override(_head_bone_idx, Transform(), 0.0, false)
 	var bone_pose: Transform = _skeleton.get_bone_global_pose(_head_bone_idx)
 	var base_quat: Quat = bone_pose.basis.get_rotation_quat()

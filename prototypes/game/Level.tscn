@@ -48,7 +48,7 @@ tracks/0/keys = {
 "values": [ Vector3( 1.2, 1.2, 1 ), Vector3( 1, 1, 1 ) ]
 }
 
-[node name="Level" type="Spatial"]
+[node name="Level2" type="Spatial"]
 pause_mode = 1
 script = ExtResource( 9 )
 

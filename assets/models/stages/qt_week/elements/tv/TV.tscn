@@ -10,7 +10,14 @@ body_tint = Color( 0, 0, 0, 1 )
 [node name="TV_Model" parent="." instance=ExtResource( 1 )]
 
 [node name="Screen_Light" type="SpotLight" parent="."]
-transform = Transform( -1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 0.25, 0.19524 )
-light_energy = 10.0
-spot_range = 54.9323
-spot_angle = 39.2596
+transform = Transform( 1, 0, 0, 0, -1, 8.74228e-08, 0, -8.74228e-08, -1, 0, 0.279106, 0.238861 )
+light_color = Color( 1, 0, 0, 1 )
+light_energy = 8.0
+light_bake_mode = 0
+shadow_enabled = true
+shadow_reverse_cull_face = true
+spot_range = 20.0
+spot_angle = 62.1709
+__meta__ = {
+"_edit_group_": true
+}

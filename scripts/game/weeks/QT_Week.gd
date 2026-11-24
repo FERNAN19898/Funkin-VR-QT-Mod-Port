@@ -1,28 +1,9 @@
 extends Level
 
-const TEST_TV_ANIM = "tv_attention" # Dejar "" para usar los eventos reales del chart
-
-const TV_STATE_MAP = {
-	0: "tv_static",
-	1: "tv_alert",
-	2: "tv_dodgewithyourbody",
-	3: "tv_dodgeon3rdbeat",
-	4: "tv_bewaresawblades",
-	5: "tv_exclamation",
-	6: "tv_static",
-	7: "tv_bluescreen",
-	8: "tv_attention",
-	9: "tv_drop"
-}
-
-var _tv_nodes = []
-
 func on_ready():
-	has_multiple_onetime_events = true
 	opponent = $QT
 	metronome = $Girlfriend
 	opponent_icons_idx = 70
-	_tv_nodes = _find_tv_nodes(self)
 	
 	if Player.DEBUG:
 		var debug_cam = preload("res://scripts/libraries/godot_extensions/DebugFreecam.gd").new()
@@ -31,7 +12,8 @@ func on_ready():
 		add_child(debug_cam)
 	
 	_enable_lighting_on_node($Girlfriend)
-	_set_health_bar_colors(Color(0.2, 0.75, 1.0, 1.0), Color(0.98, 0.25, 0.58, 1.0))
+	_make_matte_lit($QT)
+	_make_matte_lit(get_node_or_null("QT_KB"))
 	
 	.on_ready()
 
@@ -67,11 +49,27 @@ func _enable_lighting_on_node(node):
 	for child in node.get_children():
 		_enable_lighting_on_node(child)
 
+func _make_matte_lit(node):
+	if !node:
+		return
+	if node is MeshInstance && node.mesh && !("outline" in node.name.to_lower()):
+		for i in range(node.mesh.get_surface_count()):
+			var mat = node.get_active_material(i)
+			if mat is SpatialMaterial && !mat.flags_unshaded && !("outline" in mat.resource_name.to_lower()):
+				var mat_copy = mat.duplicate()
+				mat_copy.metallic = 0.0
+				mat_copy.metallic_specular = 0.0
+				mat_copy.roughness = 1.0
+				node.set_surface_material(i, mat_copy)
+	
+	for child in node.get_children():
+		_make_matte_lit(child)
+
 func set_songs():
 	if !song_json_names.empty():
 		return
 	
-	song_json_names = ["termination", "careless", "censory-overload", "terminate"]
+	song_json_names = ["censory-overload", "terminate"]
 	category = "qt"
 	extensions = ["ogg", "ogg", "ogg", "ogg"]
 	chart_type = SongChart.ChartType.SNIFF
@@ -83,72 +81,65 @@ func do_level_prep():
 	if is_kb_song && kb_node:
 		$QT.hide()
 		kb_node.show()
+		kb_node.idle_speed = 0.6 if songs[0].json_name == "censory-overload" else 2.1
 		opponent = kb_node
+		_set_health_bar_colors(Color(0.2, 0.75, 1.0, 1.0), Color(1, 0, 0, 1.0))
 	else:
 		if kb_node:
 			kb_node.hide()
 		$QT.show()
 		opponent = $QT
+		_set_health_bar_colors(Color(0.2, 0.75, 1.0, 1.0), Color(0.98, 0.25, 0.58, 1.0))
 	
-	if TEST_TV_ANIM != "":
-		onetime_events = []
-		_set_all_tvs(TEST_TV_ANIM)
-	else:
-		_set_all_tvs("tv_static")
-		_load_song_events(songs[0].json_name)
+	_apply_stage_palette(songs[0].json_name)
 
-func _find_tv_nodes(node) -> Array:
-	var result = []
-	if node != self && node.has_method("play_animation") && node.has_method("set_screen_enabled"):
-		result.append(node)
-	for child in node.get_children():
-		result += _find_tv_nodes(child)
-	return result
-
-func _load_song_events(json_name: String):
-	onetime_events = []
-	var paths = [
-		"res://assets/data/qt/" + json_name + "/events.json",
-		"res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
-	]
-	var tv_func = funcref(self, "_on_street_tv_state")
+func _apply_stage_palette(json_name: String):
+	var stage = get_node_or_null("Street")
+	if !stage:
+		return
 	
-	for path in paths:
-		var file = File.new()
-		if !file.file_exists(path):
-			continue
-		if file.open(path, File.READ) != OK:
-			continue
-		var parsed = JSON.parse(file.get_as_text()).result
-		file.close()
-		if typeof(parsed) != TYPE_DICTIONARY || !parsed.has("song") || !parsed["song"].has("events"):
-			continue
-		
-		for ev_group in parsed["song"]["events"]:
-			var time_sec = float(ev_group[0]) / 1000.0
-			for ev in ev_group[1]:
-				var ev_name = str(ev[0])
-				var val1 = str(ev[1])
-				if ev_name == "streetTV state":
-					onetime_events.append([
-						time_sec,
-						-1,
-						tv_func,
-						[int(val1)]
-					])
+	var is_cute = json_name in ["carefree", "cessation"]
 	
-	print("QT_Week -> TVs: ", _tv_nodes.size(), " | Eventos TV cargados: ", onetime_events.size())
-
-func _on_street_tv_state(state_id: int):
-	var anim_name = TV_STATE_MAP.get(state_id, "tv_static")
-	_set_all_tvs(anim_name)
-
-func _set_all_tvs(anim_name: String):
-	for tv in _tv_nodes:
-		tv.play_animation(anim_name)
+	var floor_center = stage.get_node_or_null("Floor/Center")
+	if floor_center && floor_center.material:
+		floor_center.material.albedo_color = Color(0.980392, 0.501961, 0.615686, 1) if is_cute else Color(0.19, 0.19, 0.19, 1)
+	
+	var wall_left = stage.get_node_or_null("Walls/Left")
+	if wall_left && wall_left.material:
+		wall_left.material.albedo_color = Color(0.85098, 0.54902, 0.65098, 1) if is_cute else Color(1, 1, 1, 1)
+	
+	var wall_right = stage.get_node_or_null("Walls/Right")
+	if wall_right && wall_right.material:
+		wall_right.material.albedo_color = Color(0.85098, 0.54902, 0.65098, 1) if is_cute else Color(1, 1, 1, 1)
+	
+	var wall_back = stage.get_node_or_null("Walls/Back")
+	if wall_back && wall_back.material:
+		wall_back.material.albedo_color = Color(0.85, 0.55, 0.65, 1) if is_cute else Color(1, 1, 1, 1)
+	
+	var world_env = stage.get_node_or_null("WorldEnvironment")
+	if world_env && world_env.environment:
+		var env: Environment = world_env.environment
+		env.background_color = Color(0.82, 0.56, 0.68, 1) if is_cute else Color(0.25, 0.25, 0.28, 1)
+		env.fog_color = Color(0.82, 0.56, 0.68, 1) if is_cute else Color(0.25, 0.25, 0.28, 1)
+		env.ambient_light_color = Color(0.85, 0.68, 0.75, 1) if is_cute else Color(0.65, 0.65, 0.7, 1)
 
 func on_opponent_hit(dir, sustain_length):
 	.on_opponent_hit(dir, sustain_length)
 	
 	if health > 0.2:
 		update_health(-0.02)
+
+func on_hurt_note_hit(dir):
+	if Player.DEBUG:
+		return
+	
+	update_number_stat("combo", combo_number, 0, true)
+	update_health(-0.45)
+	Conductor.vocals.volume_db = -80
+	
+	if player_step_zone.miss_sound_player:
+		player_step_zone.miss_sound_player.stop()
+		player_step_zone.miss_sound_player.stream = miss_sounds[randi() % len(miss_sounds)]
+		player_step_zone.miss_sound_player.play()
+	
+	Player.set_rumble(dir in player_step_zone.zones_right_hand_in, 0.8)
