@@ -2,7 +2,7 @@ extends Menu3D
 
 const CHAR_PATH = "res://assets/models/chars/"
 const LVL_PATH = "res://prototypes/game/weeks/"
-const LVL_RANGE = [1, 4]
+const LVL_RANGE = [0, 0]
 const CHAR_POS = Vector3(0, 0, -3.5)
 
 onready var week_num_display = $GUI/Viewport/Story_Mode_GUI/Title/ColorRect/Week_Number
@@ -16,7 +16,7 @@ onready var difficulty_display = $GUI/Viewport/Story_Mode_GUI/Difficulty_BG_L0/D
 
 var cur_character = null
 
-var week_idx = 1
+var week_idx = 0
 var week_info = {}
 
 var difficulty_idx = 1
@@ -39,11 +39,7 @@ var difficulty_info = [
 ]
 
 var characters = [
-	null,
-	preload("res://assets/models/chars/dad/Dad.tscn").instance(),
-	preload("res://assets/models/chars/spooky_kids/Spooky_Kids.tscn").instance(),
-	preload("res://assets/models/chars/pico/Pico.tscn").instance(),
-	preload("res://assets/models/chars/mom/Mom.tscn").instance()
+	preload("res://assets/models/chars/qt/QT.tscn").instance()
 ]
 
 func _ready():
@@ -92,7 +88,7 @@ func change_week(increment):
 	
 	var cur_week_info = week_info[week_info.keys()[week_idx]]
 	
-	week_num_display.text = "WEEk " + str(week_idx)
+	week_num_display.text = "WEEk " + str(week_idx + 1)
 	week_name_display.text = cur_week_info.week_name
 	
 	update_score(cur_week_info)
@@ -103,7 +99,7 @@ func change_week(increment):
 	cur_character = characters[week_idx]
 	add_child(cur_character)
 	
-	cur_character.scale = Vector3(Player.MODEL_SCALE, Player.MODEL_SCALE, Player.MODEL_SCALE)
+	cur_character.scale = Vector3(1.2, 1.2, 1.2)
 	cur_character.translation = CHAR_POS
 	cur_character.start()
 
@@ -140,8 +136,8 @@ func update_score(cur_week_info):
 			difficulty_suffix = "-hard"
 	
 	for track_filename in cur_week_info.track_filenames:
-		if Settings.has_setting("fnf", track_filename + difficulty_suffix):
-			score += Settings.get_setting("fnf", track_filename + difficulty_suffix)
+		if Settings.has_setting("qt", track_filename + difficulty_suffix):
+			score += Settings.get_setting("qt", track_filename + difficulty_suffix)
 	week_info_display.text += "Score: " + str(score)
 #	week_info_display.text += " / With Modifiers: Coming soon!"
 
