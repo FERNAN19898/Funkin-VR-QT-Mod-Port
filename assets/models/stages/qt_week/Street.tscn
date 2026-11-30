@@ -34,6 +34,11 @@ ambient_light_energy = 0.6
 fog_enabled = true
 fog_color = Color( 0.82, 0.56, 0.68, 1 )
 fog_depth_end = 16.0
+glow_intensity = 0.65
+glow_strength = 0.85
+glow_blend_mode = 1
+glow_hdr_threshold = 1.15
+glow_bicubic_upscale = true
 adjustment_enabled = true
 
 [node name="Street" type="Spatial"]
@@ -86,42 +91,50 @@ environment = SubResource( 7 )
 
 [node name="TVs" type="Spatial" parent="."]
 
-[node name="TV_Left_Top" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 1.55938, 0, 1.25234, 0, 2, 0, -1.25234, 0, 1.55938, -4.64109, 2.04234, -6.79061 )
-initial_animation = "tv_alert"
+[node name="TV_Left_Small_Outer" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 0.950112, 0, 1.16073, 0, 1.5, 0, -1.16073, 0, 0.950112, -5.59332, 0.05, -5.14264 )
+initial_animation = "tv_bewaresawblades"
+default_fps = 24.0
 emission_energy = 1.0
 
 [node name="TV_Left_Main" parent="TVs" instance=ExtResource( 4 )]
 transform = Transform( 3.39541, 0, 2.11452, 0, 4, 0, -2.11452, 0, 3.39541, -4.778, 0.05, -6.847 )
 initial_animation = "tv_bewaresawblades"
+default_fps = 24.0
 emission_energy = 1.0
 
-[node name="TV_Right_Inner" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 2.24931, 0, -1.09114, 0, 2.5, 0, 1.09114, 0, 2.24931, 3.09568, 0.05, -7.49241 )
-initial_animation = "tv_bewaresawblades"
-emission_energy = 1.0
-
-[node name="TV_Right_Main" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 2.18792, 0, -2.73185, 0, 3.5, 0, 2.73185, 0, 2.18792, 4.75818, 0.05, -6.15401 )
-initial_animation = "tv_dodgeon3rdbeat"
-emission_energy = 1.0
-
-[node name="TV_Right_Outer" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 0.480151, 0, -1.63078, 0, 1.7, 0, 1.63078, 0, 0.480151, 5.42159, 0.05, -4.41195 )
+[node name="TV_Left_Top" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 1.55938, 0, 1.25234, 0, 2, 0, -1.25234, 0, 1.55938, -4.64109, 2.04234, -6.79061 )
 initial_animation = "tv_alert"
-emission_energy = 1.0
-
-[node name="TV_Center_Top" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 6, 0, 0, 0, 5.68654, -1.91395, 0, 1.91395, 5.68654, 0, 3.5, -7 )
-initial_animation = "tv_dodgewithyourbody"
-emission_energy = 1.0
-
-[node name="TV_Left_Small_Outer" parent="TVs" instance=ExtResource( 4 )]
-transform = Transform( 0.950112, 0, 1.16073, 0, 1.5, 0, -1.16073, 0, 0.950112, -5.59332, 0.05, -5.14264 )
-initial_animation = "tv_bewaresawblades"
+default_fps = 24.0
 emission_energy = 1.0
 
 [node name="TV_Left_Small_Inner" parent="TVs" instance=ExtResource( 4 )]
 transform = Transform( 1.96709, 0, 0.361278, 0, 2, 0, -0.361278, 0, 1.96709, -2.667, 0.05, -7.11823 )
 initial_animation = "tv_alert"
+default_fps = 24.0
+emission_energy = 1.0
+
+[node name="TV_Center_Top" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 6, 0, 0, 0, 5.68654, -1.91395, 0, 1.91395, 5.68654, 0, 3.5, -7 )
+initial_animation = "tv_dodgewithyourbody"
+default_fps = 24.0
+emission_energy = 1.0
+
+[node name="TV_Right_Inner" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 2.24931, 0, -1.09114, 0, 2.5, 0, 1.09114, 0, 2.24931, 3.09568, 0.05, -7.49241 )
+initial_animation = "tv_bewaresawblades"
+default_fps = 24.0
+emission_energy = 1.0
+
+[node name="TV_Right_Main" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 2.18792, 0, -2.73185, 0, 3.5, 0, 2.73185, 0, 2.18792, 4.75818, 0.05, -6.15401 )
+initial_animation = "tv_dodgeon3rdbeat"
+default_fps = 24.0
+emission_energy = 1.0
+
+[node name="TV_Right_Outer" parent="TVs" instance=ExtResource( 4 )]
+transform = Transform( 0.480151, 0, -1.63078, 0, 1.7, 0, 1.63078, 0, 0.480151, 5.42159, 0.05, -4.41195 )
+initial_animation = "tv_alert"
+default_fps = 24.0
 emission_energy = 1.0

@@ -5,17 +5,20 @@ signal animation_finished(anim_name)
 const AMOLED_SHADER = preload("res://assets/models/stages/qt_week/elements/tv/tv_amoled.shader")
 
 export(String) var initial_animation = "tv_static"
-export(float, 1.0, 60.0) var default_fps = 30.0
+export(float, 1.0, 60.0) var default_fps = 12
 export(bool) var autoplay = true
 export(bool) var loop = true
-export(float, 0.0, 16.0) var emission_energy = 1.1
+export(float, 0.0, 16.0) var emission_energy = 1.6
 export(float, 0.0, 0.5) var black_cutoff = 0.02
 export(float, 0.0, 32.0) var light_intensity = 8.0
+export(float, 0.0, 2.0) var halo_intensity = 0.30
 export(bool) var apply_toon_body_shading = false
 export(Color) var body_tint = Color(0.32, 0.32, 0.35, 1.0)
 export(String, DIR) var screens_base_path = "res://assets/models/stages/qt_week/elements/tv/tv_screens"
 
 onready var screen_light: SpotLight = $Screen_Light
+onready var screen_halo: MeshInstance = get_node_or_null("Screen_Halo")
+var _halo_mat: ShaderMaterial = null
 
 var _screen_mesh: MeshInstance = null
 var _screen_mat: ShaderMaterial = null
@@ -108,6 +111,9 @@ func set_screen_enabled(enabled: bool):
 # ---------- Configuración Interna ----------
 
 func _setup_meshes():
+	if screen_halo && screen_halo.mesh && screen_halo.mesh.surface_get_material(0) is ShaderMaterial:
+		_halo_mat = screen_halo.mesh.surface_get_material(0).duplicate()
+		screen_halo.material_override = _halo_mat
 	_screen_mesh = _find_mesh_by_name(self, "SM_TV_Screen")
 	if _screen_mesh:
 		_screen_mat = ShaderMaterial.new()
@@ -244,8 +250,11 @@ func _apply_frame(tex: Texture):
 	_update_light(info.color, info.energy * light_intensity)
 
 func _update_light(color: Color, energy: float):
-	if !screen_light:
-		return
-	screen_light.light_color = color
-	screen_light.light_energy = energy
-	screen_light.visible = energy > 0.01
+	if screen_light:
+		screen_light.light_color = color
+		screen_light.light_energy = energy
+		screen_light.visible = energy > 0.01
+	if screen_halo && _halo_mat:
+		screen_halo.visible = energy > 0.01 && halo_intensity > 0.001
+		var norm_e = energy / max(light_intensity, 0.001)
+		_halo_mat.set_shader_param("halo_color", Color(color.r, color.g, color.b, clamp(norm_e * halo_intensity, 0.0, 0.85)))

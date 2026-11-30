@@ -5,13 +5,21 @@ Lista de ideas pendientes para pulir la ambientación de `Street.tscn` y las mec
 ---
 
 ## 1. Detalles del Escenario (`Street.tscn`)
-* **Rejillas en el piso con humo:** Rejillas metálicas en el asfalto que expulsen humo/vapor hacia arriba (`CPUParticles`), intensificándose en *Censory-Overload* y *Termination*.
+* **Rejillas en el piso con humo:** Rejillas metálicas debajo del jugador expulsando humo al compás del BPM (`Conductor`), intensificándose en *Censory-Overload* y *Termination*.
+* **Máquinas de humo al lado de las TVs:** Máquinas de humo junto a las TVs que arrojen niebla densa a ras del suelo como ambientación.
+* **Shader CRT / Scanlines en las TVs:** Agregar líneas de escaneo (*scanlines*) y sutil efecto CRT al shader AMOLED de las pantallas (`tv_amoled.shader`).
 * **Luces industriales rotatorias:** Sirenas/balizas en las paredes o techo que roten continuamente e iluminen el callejón con luz roja/naranja durante las alertas y el drop.
 * **Tiras LED en paredes:** Tiras LED a la izquierda y derecha de las paredes del callejón que cambien de color con la canción (rosado en *Carefree*, rojo/naranja en alertas, azul en BSOD) y reaccionen al beat.
 * **Circuito de tuberías:** Tuberías recorriendo todas las paredes y detrás de las TVs formando un circuito industrial completo.
 * **Vaporizadores en grietas de tuberías:** Partículas de vapor (`CPUParticles`) saliendo a presión de las uniones y grietas de los tubos (activables por eventos de la canción).
 * **Metrónomos tipo reloj de péndulo con sierras:** Mini metrónomos en el escenario cuyo péndulo sean sierras reales oscilando al ritmo del BPM (`Conductor`).
 * **Terremoto del entorno:** Vibración sutil en la posición del nodo `$Street` (nunca en la cámara VR para evitar mareos) sincronizada con cada impacto o sierra.
+* **Vúmetro / Voltímetro analógico detrás:** Medidor de aguja estilo analógico en la pared trasera que marque el nivel de estrés/intensidad de la canción; cuando llegue a niveles extremos, la aguja tambalea frenéticamente.
+* **2 sirenas tipo bomberos + tiras LED en paredes:** Dos sirenas rotativas en las paredes acompañadas de tiras LED sincronizadas con los estados de alerta.
+* **Destrucción progresiva con continuidad entre canciones:**
+  * **Clímax de *Censory-Overload*:** La pared del callejón se desmorona (y ese estado destruido se mantiene al empezar *Termination*).
+  * **Clímax de *Termination*:** Se rompen las tuberías de vapor de la pared y caen/quedan tiradas en el suelo.
+  * ***Cessation*:** Reutiliza el callejón ya destruido con las tuberías tiradas en el suelo como consecuencia de la batalla anterior.
 
 ---
 

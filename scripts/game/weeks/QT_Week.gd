@@ -1,9 +1,13 @@
 extends Level
 
+var _modchart = preload("res://scripts/game/weeks/QT_Modchart.gd").new()
+
 func on_ready():
+	has_multiple_onetime_events = true
 	opponent = $QT
 	metronome = $Girlfriend
 	opponent_icons_idx = 70
+	_modchart.init(self)
 	
 	if Player.DEBUG:
 		var debug_cam = preload("res://scripts/libraries/godot_extensions/DebugFreecam.gd").new()
@@ -92,6 +96,14 @@ func do_level_prep():
 		_set_health_bar_colors(Color(0.2, 0.75, 1.0, 1.0), Color(0.98, 0.25, 0.58, 1.0))
 	
 	_apply_stage_palette(songs[0].json_name)
+	_modchart.setup_song(songs[0].json_name, difficulty)
+
+func on_update(delta):
+	.on_update(delta)
+	_modchart.update(delta)
+
+func do_level_cleanup():
+	_modchart.cleanup()
 
 func _apply_stage_palette(json_name: String):
 	var stage = get_node_or_null("Street")
@@ -99,6 +111,10 @@ func _apply_stage_palette(json_name: String):
 		return
 	
 	var is_cute = json_name in ["carefree", "cessation"]
+	
+	var main_light = stage.get_node_or_null("Main_Light")
+	if main_light:
+		main_light.light_energy = 0.15
 	
 	var floor_center = stage.get_node_or_null("Floor/Center")
 	if floor_center && floor_center.material:
@@ -119,9 +135,12 @@ func _apply_stage_palette(json_name: String):
 	var world_env = stage.get_node_or_null("WorldEnvironment")
 	if world_env && world_env.environment:
 		var env: Environment = world_env.environment
-		env.background_color = Color(0.82, 0.56, 0.68, 1) if is_cute else Color(0.25, 0.25, 0.28, 1)
-		env.fog_color = Color(0.82, 0.56, 0.68, 1) if is_cute else Color(0.25, 0.25, 0.28, 1)
-		env.ambient_light_color = Color(0.85, 0.68, 0.75, 1) if is_cute else Color(0.65, 0.65, 0.7, 1)
+		env.background_color = Color(0.03, 0.03, 0.05, 1)
+		env.fog_color = Color(0.03, 0.03, 0.05, 1)
+		env.ambient_light_color = Color(0.22, 0.22, 0.3, 1)
+		env.ambient_light_energy = 0.12
+		env.fog_depth_begin = 4.0
+		env.fog_depth_end = 14.0
 
 func on_opponent_hit(dir, sustain_length):
 	.on_opponent_hit(dir, sustain_length)
@@ -134,7 +153,7 @@ func on_hurt_note_hit(dir):
 		return
 	
 	update_number_stat("combo", combo_number, 0, true)
-	update_health(-0.45)
+	update_health(-0.05 )
 	Conductor.vocals.volume_db = -80
 	
 	if player_step_zone.miss_sound_player:
