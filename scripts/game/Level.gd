@@ -697,8 +697,9 @@ func on_overtap():
 #	player_step_zone.miss_sound_player.play()
 	pass
 
-func on_opponent_hit(dir, sustain_length):
-	opponent.play_anim(dir, sustain_length)
+func on_opponent_hit(dir, sustain_length, no_anim = false):
+	if !no_anim:
+		opponent.play_anim(dir, sustain_length)
 	play_step_zone_anim(dir, opponent_step_zone, "Confirm")
 	opponent_anim_sustains[dir] = sustain_length
 	

@@ -157,8 +157,8 @@ func _apply_stage_palette(json_name: String):
 		env.fog_depth_begin = 4.0
 		env.fog_depth_end = 14.0
 
-func on_opponent_hit(dir, sustain_length):
-	.on_opponent_hit(dir, sustain_length)
+func on_opponent_hit(dir, sustain_length, no_anim = false):
+	.on_opponent_hit(dir, sustain_length, no_anim)
 	
 	if health > 0.2:
 		update_health(-0.02)

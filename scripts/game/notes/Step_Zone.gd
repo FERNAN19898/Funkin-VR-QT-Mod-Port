@@ -169,10 +169,10 @@ func note_spawn_process():
 			var sustain_length = notes[len(notes) - 1]
 			notes.remove(len(notes) - 1)
 			
-			var is_hurt = notes[len(notes) - 1] > 0.5
+			var note_type = int(round(notes[len(notes) - 1]))
 			notes.remove(len(notes) - 1)
 			
-			spawn_note(direction, strum_time, sustain_length, is_hurt)
+			spawn_note(direction, strum_time, sustain_length, note_type)
 
 func note_movement_process(delta):
 	var idxs_to_delete = PoolIntArray()
@@ -432,7 +432,8 @@ func opponent_process():
 				note.sustain_part.get_node("Sustain_Length").scale.y = abs(note.sustain_part.translation.y)
 			
 			if Conductor.song_position >= note.strum_time && "note_model" in note:
-				opponent_hit_callback.call_func(note.direction, note.sustain_length)
+				if !note.get("is_hurt", false):
+					opponent_hit_callback.call_func(note.direction, note.sustain_length, note.get("no_anim", false))
 #				emit_signal("opponent_hit", note.direction, note.sustain_length)
 				
 				note.note_model.queue_free()
@@ -440,7 +441,7 @@ func opponent_process():
 		
 		if Conductor.song_position >= note.strum_time + note.sustain_length:
 			if !"sustain_part" in note && !note.get("is_hurt", false):
-				opponent_hit_callback.call_func(note.direction, 0)
+				opponent_hit_callback.call_func(note.direction, 0, note.get("no_anim", false))
 			
 			note.deletion_timer = 0.0
 
@@ -461,7 +462,15 @@ func generate_notes(chart):
 			if direction > 3:
 				direction -= 4
 			
-			var is_hurt = 1.0 if (note.size() > 3 && str(note[3]) == "Hurt Note") else 0.0
+			var raw_type = str(note[3]) if note.size() > 3 else ""
+			var note_type = 0.0
+			match raw_type:
+				"Hurt Note":
+					note_type = 1.0
+				"No Animation":
+					note_type = 2.0
+				"Invisible Hurt Note":
+					note_type = 3.0
 			
 			var should_add_to_list
 			
@@ -474,12 +483,12 @@ func generate_notes(chart):
 				if !most_recent_note.empty():
 					if most_recent_note[0] == strum_time:
 						most_recent_note[1] += 1.0
-						most_recent_note.append_array(PoolRealArray([float(direction), sustain_length, is_hurt]))
+						most_recent_note.append_array(PoolRealArray([float(direction), sustain_length, note_type]))
 					else:
 						tmp_note_list.append(most_recent_note)
-						most_recent_note = PoolRealArray([strum_time, 1.0, float(direction), sustain_length, is_hurt])
+						most_recent_note = PoolRealArray([strum_time, 1.0, float(direction), sustain_length, note_type])
 				else:
-					most_recent_note = PoolRealArray([strum_time, 1.0, float(direction), sustain_length, is_hurt])
+					most_recent_note = PoolRealArray([strum_time, 1.0, float(direction), sustain_length, note_type])
 	# Have to manually add the last note
 	tmp_note_list.append(most_recent_note)
 	
@@ -505,11 +514,17 @@ func generate_notes(chart):
 	notes.invert()
 	set_process(true)
 
-func spawn_note(dir, strum_time_, sustain_length_ = 0, is_hurt = false):
+func spawn_note(dir, strum_time_, sustain_length_ = 0, note_type = 0):
+	var is_hurt = (note_type == 1 || note_type == 3)
+	var no_anim = (note_type == 2)
+	var is_invisible = (note_type == 3)
+	
 	# Duplicate the note model templates and calculate the sustain part's length if needed
 	var new_note_model = note_models[dir].duplicate()
 	if is_hurt:
 		_apply_hurt_note_colors(new_note_model)
+	if is_invisible:
+		new_note_model.visible = false
 	var new_sustain_part = sustain_parts[dir].duplicate() if (sustain_length_ > 0 && !is_hurt) else null
 	var original_sustain_part_length = sustain_length_ * Settings.SCROLL_DISTANCE / Settings.SCROLL_TIME * pow(Conductor.scroll_speed, 2) if (sustain_length_ > 0 && !is_hurt) else 0
 	
@@ -549,6 +564,7 @@ func spawn_note(dir, strum_time_, sustain_length_ = 0, is_hurt = false):
 		strum_time = strum_time_,
 		sustain_length = sustain_length_,
 		is_hurt = is_hurt,
+		no_anim = no_anim,
 		note_model = new_note_model,
 		deletion_timer = null
 	}
