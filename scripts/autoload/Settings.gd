@@ -18,6 +18,8 @@ const RESOLUTIONS = [[1920, 1080], [1680, 1050], [1600, 900], [1440, 900], [1366
 
 const SCROLL_DISTANCE = 1.6 # units
 const SCROLL_TIME = 0.8 # sec
+const PLAYER_SCROLL_DISTANCE = 3.2 # units
+const PLAYER_SCROLL_TIME = 1.6 # sec
 
 var driver_suffix = "_GLES2" if OS.get_name() == "Android" else ""
 
