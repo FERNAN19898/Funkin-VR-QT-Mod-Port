@@ -1,10 +1,24 @@
 extends Reference
 
+const SAW_ALERT_ANIMS = [
+	"tv_saws_alerts/single",
+	"tv_saws_alerts/double",
+	"tv_saws_alerts/triple",
+	"tv_saws_alerts/quad"
+]
+const CENTER_TV_RESUME_DELAY: float = 2.0
+
 var _level: Level = null
 var _stage: Spatial = null
 var _stage_base_origin: Vector3 = Vector3.ZERO
 var _tv_nodes: Array = []
 var _tvs_by_name: Dictionary = {}
+var _center_tv = null
+var _alert_sound_manager = null
+
+var _center_tv_alert_active: bool = false
+var _center_tv_resume_timer: float = 0.0
+var _center_tv_desired_anim: String = "tv_static"
 
 var _shake_timer: float = 0.0
 var _shake_intensity: float = 0.0
@@ -24,6 +38,16 @@ func init(level: Level):
 	_tvs_by_name.clear()
 	for tv in _tv_nodes:
 		_tvs_by_name[tv.name] = tv
+	
+	_center_tv = _tvs_by_name.get("TV_Center_Top", null)
+	if !_center_tv:
+		_center_tv = _tvs_by_name.get("TV_Center", null)
+	if _center_tv:
+		if !_center_tv.is_connected("animation_finished", self, "_on_center_tv_anim_finished"):
+			_center_tv.connect("animation_finished", self, "_on_center_tv_anim_finished")
+		_alert_sound_manager = _center_tv.get_node_or_null("Alert_SoundManager")
+	else:
+		_alert_sound_manager = null
 
 func setup_song(json_name: String, difficulty: String):
 	cleanup()
@@ -45,6 +69,13 @@ func setup_song(json_name: String, difficulty: String):
 			_setup_termination()
 
 func update(delta: float):
+	if _center_tv_resume_timer > 0.0:
+		_center_tv_resume_timer -= delta
+		if _center_tv_resume_timer <= 0.0:
+			_center_tv_resume_timer = 0.0
+			if !_center_tv_alert_active && _center_tv:
+				_apply_tv_anim(_center_tv, _center_tv_desired_anim, true)
+	
 	if _shake_timer > 0.0 && _stage:
 		_shake_timer -= delta
 		if _shake_timer <= 0.0:
@@ -58,6 +89,16 @@ func update(delta: float):
 			)
 
 func cleanup():
+	_center_tv_alert_active = false
+	_center_tv_resume_timer = 0.0
+	_center_tv_desired_anim = "tv_static"
+	if _alert_sound_manager:
+		if _alert_sound_manager.has_method("stop_alert"):
+			_alert_sound_manager.stop_alert()
+		else:
+			_alert_sound_manager.stop()
+	if _center_tv:
+		_center_tv.set_screen_enabled(true)
 	_shake_timer = 0.0
 	_shake_intensity = 0.0
 	if _stage:
@@ -84,28 +125,30 @@ func _setup_termination():
 
 # ---------- Helpers para Modchart ----------
 
-func set_all_tvs(anim_name: String):
-	for tv in _tv_nodes:
+func _apply_tv_anim(tv, anim_name: String, force: bool = false):
+	if !tv:
+		return
+	if tv == _center_tv && !force:
+		_center_tv_desired_anim = anim_name
+		if _center_tv_alert_active || _center_tv_resume_timer > 0.0:
+			return
+	if anim_name == "":
+		tv.set_screen_enabled(false)
+	else:
 		tv.set_screen_enabled(true)
 		tv.play_animation(anim_name)
 
+func set_all_tvs(anim_name: String):
+	for tv in _tv_nodes:
+		_apply_tv_anim(tv, anim_name)
+
 func set_tv(tv_name: String, anim_name: String):
 	if _tvs_by_name.has(tv_name):
-		var tv = _tvs_by_name[tv_name]
-		if anim_name == "":
-			tv.set_screen_enabled(false)
-		else:
-			tv.set_screen_enabled(true)
-			tv.play_animation(anim_name)
+		_apply_tv_anim(_tvs_by_name[tv_name], anim_name)
 
 func set_tv_idx(idx: int, anim_name: String):
 	if idx >= 0 && idx < _tv_nodes.size():
-		var tv = _tv_nodes[idx]
-		if anim_name == "":
-			tv.set_screen_enabled(false)
-		else:
-			tv.set_screen_enabled(true)
-			tv.play_animation(anim_name)
+		_apply_tv_anim(_tv_nodes[idx], anim_name)
 
 func set_hud_visible(is_visible: bool):
 	if !_is_opt("qt_gameplay", "modcharts", true) && !is_visible:
@@ -171,17 +214,16 @@ func _find_tv_nodes(node: Node) -> Array:
 
 func _load_json_tv_events(json_name: String, difficulty: String):
 	var chart_path = "res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
-	if json_name == "termination":
-		if is_classic_mode():
-			chart_path = "res://assets/data/qt/termination/termination-hard.json"
-		elif difficulty == "-hard":
-			chart_path = "res://assets/data/qt/termination/termination.json"
+	if json_name == "termination" && is_classic_mode():
+		chart_path = "res://assets/data/qt/termination/termination-hard.json"
 	
 	var paths = [
 		"res://assets/data/qt/" + json_name + "/events.json",
 		chart_path
 	]
 	var tv_func = funcref(self, "_on_street_tv_state")
+	var prepare_func = funcref(self, "_on_saw_prepare")
+	var alert_func = funcref(self, "_on_saw_alert")
 	
 	for path in paths:
 		var file = File.new()
@@ -197,13 +239,79 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 		for ev_group in parsed["song"]["events"]:
 			var time_sec = float(ev_group[0]) / 1000.0
 			for ev in ev_group[1]:
-				if str(ev[0]) == "streetTV state":
+				var ev_name = str(ev[0])
+				if ev_name == "streetTV state":
 					_level.onetime_events.append([
 						time_sec,
 						-1,
 						tv_func,
 						[int(str(ev[1]))]
 					])
+				elif ev_name == "KB_AttackPrepare":
+					var p1_prep = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else ""
+					var also_alert = !(p1_prep.to_lower() in ["0", "false", "no"])
+					var prep_level = _parse_alert_level(p1_prep)
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						prepare_func,
+						[prep_level, also_alert]
+					])
+				elif ev_name in ["KB_Alert", "KB_AlertDouble", "Alert"]:
+					var p1 = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else ""
+					var p2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else ""
+					var level = 2 if ev_name == "KB_AlertDouble" else _parse_alert_level(p1)
+					var is_instakill = _is_truthy_param(p2)
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						alert_func,
+						[level, is_instakill]
+					])
+
+func _parse_alert_level(raw: String) -> int:
+	var low = raw.to_lower()
+	match low:
+		"", "null", "0", "1", "single":
+			return 1
+		"2", "double":
+			return 2
+		"3", "triple":
+			return 3
+		"4", "quad", "quadruple":
+			return 4
+		_:
+			return int(clamp(int(raw), 1, 4))
+
+func _is_truthy_param(raw: String) -> bool:
+	var low = raw.to_lower()
+	return low != "" && low != "null" && low != "0" && low != "false" && low != "no"
+
+func _on_saw_prepare(level: int = 1, also_alert: bool = false):
+	if !is_sawblade_enabled():
+		return
+	# TODO: mostrar pre-salida de la sierra cuando se implementen las sierras
+	if also_alert:
+		_on_saw_alert(level, false)
+
+func _on_saw_alert(level: int, is_instakill: bool = false):
+	if !is_sawblade_enabled():
+		return
+	var idx = int(clamp(level - 1, 0, SAW_ALERT_ANIMS.size() - 1))
+	if _alert_sound_manager:
+		_alert_sound_manager.play_alert(level, is_instakill)
+	if _center_tv:
+		_center_tv_alert_active = true
+		_center_tv_resume_timer = 0.0
+		_center_tv.set_screen_enabled(true)
+		_center_tv.play_animation(SAW_ALERT_ANIMS[idx], 24.0, false)
+
+func _on_center_tv_anim_finished(anim_name: String):
+	if anim_name.begins_with("tv_saws_alerts/") && _center_tv:
+		_center_tv_alert_active = false
+		_center_tv_resume_timer = CENTER_TV_RESUME_DELAY
+		_center_tv.stop()
+		_center_tv.set_screen_enabled(false)
 
 func _on_street_tv_state(state_id: int):
 	match state_id:

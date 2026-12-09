@@ -56,13 +56,17 @@ const QT_OPTION_PAGES = [
 		"title": "QT Mod - Misc",
 		"options": [
 			{"section": "qt_misc", "key": "classic_voices", "label": "Classic Voices"},
+			{"section": "qt_misc", "key": "alert_sound_version", "label": "Alert Sound", "choices": ["1.0", "2.1", "2.2"], "choice_labels": ["v1.0 Old", "v2.1 Old", "v2.2"]},
 			{"section": "qt_gameplay", "key": "joystick_strum", "label": "Joystick Move & Strum"}
 		]
 	}
 ]
 
-var _qt_toggle_buttons: Dictionary = {} # button_name -> { section, key, value_label }
+const HAZARD_SOUND_MANAGER_SCRIPT = preload("res://scripts/game/weeks/Hazard_Sound_Manager.gd")
+
+var _qt_toggle_buttons: Dictionary = {} # button_name -> { section, key, value_label, choices, choice_labels }
 var _qt_page_titles: Array = []
+var _alert_preview_player: AudioStreamPlayer = null
 
 func _ready():
 	menu_items = {
@@ -106,6 +110,11 @@ func _ready():
 	}
 	
 	_build_qt_option_pages()
+	
+	HAZARD_SOUND_MANAGER_SCRIPT._ensure_alerts_bus()
+	_alert_preview_player = AudioStreamPlayer.new()
+	_alert_preview_player.bus = "Alerts"
+	add_child(_alert_preview_player)
 	
 	change_page(0)
 	
@@ -276,7 +285,9 @@ func _build_qt_option_pages():
 			_qt_toggle_buttons[btn_name] = {
 				"section": opt["section"],
 				"key": opt["key"],
-				"value_label": val_lbl
+				"value_label": val_lbl,
+				"choices": opt.get("choices", null),
+				"choice_labels": opt.get("choice_labels", null)
 			}
 			_refresh_qt_option_label(btn_name)
 		
@@ -293,14 +304,40 @@ func _make_label_color_anim(from_node: Node, lbl: Label, col: Color) -> Animatio
 
 func _toggle_qt_option(btn_name: String):
 	var info = _qt_toggle_buttons[btn_name]
+	if info["choices"] is Array:
+		var choices: Array = info["choices"]
+		var cur_val = str(Settings.get_setting(info["section"], info["key"]))
+		var idx = choices.find(cur_val)
+		var next_val = choices[(idx + 1) % choices.size()]
+		Settings.set_setting(info["section"], info["key"], next_val)
+		_refresh_qt_option_label(btn_name)
+		if info["key"] == "alert_sound_version" && _alert_preview_player:
+			var preview = HAZARD_SOUND_MANAGER_SCRIPT.resolve_stream(str(next_val), 1, false)
+			if preview:
+				_alert_preview_player.stop()
+				_alert_preview_player.stream = preview
+				_alert_preview_player.play()
+		return
+	
 	var cur_val = bool(Settings.get_setting(info["section"], info["key"]))
 	Settings.set_setting(info["section"], info["key"], !cur_val)
 	_refresh_qt_option_label(btn_name)
 
 func _refresh_qt_option_label(btn_name: String):
 	var info = _qt_toggle_buttons[btn_name]
-	var cur_val = bool(Settings.get_setting(info["section"], info["key"]))
 	var val_lbl: Label = info["value_label"]
+	if info["choices"] is Array:
+		var choices: Array = info["choices"]
+		var labels: Array = info["choice_labels"] if info["choice_labels"] is Array else choices
+		var cur_val = str(Settings.get_setting(info["section"], info["key"]))
+		var idx = choices.find(cur_val)
+		if idx == -1:
+			idx = choices.size() - 1
+		val_lbl.text = str(labels[idx])
+		val_lbl.add_color_override("font_color", Color(0.25, 0.9, 1.0, 1.0))
+		return
+	
+	var cur_val = bool(Settings.get_setting(info["section"], info["key"]))
 	val_lbl.text = "ON" if cur_val else "OFF"
 	val_lbl.add_color_override("font_color", Color(0.25, 1.0, 0.4, 1.0) if cur_val else Color(1.0, 0.3, 0.3, 1.0))
 

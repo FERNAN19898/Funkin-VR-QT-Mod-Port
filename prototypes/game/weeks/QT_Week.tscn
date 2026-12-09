@@ -11,7 +11,7 @@
 script = ExtResource( 2 )
 
 [node name="Opponent_Step_Zone" parent="." index="1"]
-transform = Transform( -3, 0, -2.53673e-07, 0, 3.048, 0, 4.52987e-07, 0, -1.68, 0, 2.55538, -6.88729 )
+transform = Transform( -1.969, 0, -1.66397e-07, 0, 2, 0, 2.97311e-07, 0, -1.102, 0, 2.48506, -6.88729 )
 
 [node name="Combo" parent="HUD" index="0"]
 transform = Transform( 0.185975, 0, -0.982554, 0, 1, 0, 0.982554, 0, 0.185975, 3.31942, 1.15, 2.3934 )
@@ -26,14 +26,14 @@ transform = Transform( 0.185975, 0, -0.982554, 0, 1, 0, 0.982554, 0, 0.185975, 3
 transform = Transform( 0.514529, -0.22193, -0.828254, 0, 0.965926, -0.258819, 0.857473, 0.13317, 0.496997, 3.38362, 1.99128, 0.193403 )
 
 [node name="QT" parent="." index="4" instance=ExtResource( 1 )]
-transform = Transform( 1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0.00151038, 0.0058217, -5.0 )
+transform = Transform( 1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, -5 )
 
 [node name="QT_KB" parent="." index="5" instance=ExtResource( 6 )]
-transform = Transform( 1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0.00151038, 0.0058217, -5.0 )
+transform = Transform( 1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 0, 0, -5 )
 visible = false
 
 [node name="Girlfriend" parent="." index="6" instance=ExtResource( 5 )]
 transform = Transform( -4.80825e-10, 0, -0.011, 0, 0.011, 0, 0.011, 0, -4.80825e-10, 4.05049, 0, -1.5 )
 
 [node name="Street" parent="." index="7" instance=ExtResource( 4 )]
-transform = Transform( 0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0 )
+transform = Transform( 0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, -1.2 )

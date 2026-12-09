@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=2]
+[gd_scene load_steps=18 format=2]
 
 [ext_resource path="res://assets/models/stages/qt_week/floor_tex.jpg" type="Texture" id=1]
 [ext_resource path="res://assets/models/stages/qt_week/right_wall_tex.png" type="Texture" id=2]
@@ -9,6 +9,7 @@
 [ext_resource path="res://assets/models/stages/qt_week/elements/RazorWire.tscn" type="PackedScene" id=7]
 [ext_resource path="res://assets/models/stages/qt_week/elements/CardboardBox.glb" type="PackedScene" id=8]
 [ext_resource path="res://assets/models/stages/qt_week/elements/TrashCan.glb" type="PackedScene" id=9]
+[ext_resource path="res://scripts/game/weeks/Hazard_Sound_Manager.gd" type="Script" id=10]
 
 [sub_resource type="ORMSpatialMaterial" id=5]
 albedo_color = Color( 0.309804, 0.309804, 0.345098, 1 )
@@ -166,6 +167,10 @@ transform = Transform( 6, 0, 0, 0, 5.68654, -1.91395, 0, 1.91395, 5.68654, 0, 3.
 initial_animation = "tv_dodgewithyourbody"
 default_fps = 24.0
 emission_energy = 1.0
+
+[node name="Alert_SoundManager" type="AudioStreamPlayer" parent="TVs/TV_Center_Top"]
+bus = "Alerts"
+script = ExtResource( 10 )
 
 [node name="TV_Right_Inner" parent="TVs" instance=ExtResource( 4 )]
 transform = Transform( 2.24931, 0, -1.09114, 0, 2.5, 0, 1.09114, 0, 2.24931, 3.09568, 0.05, -7.49241 )

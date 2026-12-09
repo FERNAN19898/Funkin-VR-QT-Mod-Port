@@ -154,11 +154,29 @@ func _load_all_animations():
 	var folder_name = dir.get_next()
 	while folder_name != "":
 		if dir.current_is_dir():
-			var frames = _load_frames_from_folder(screens_base_path + "/" + folder_name)
+			var full_folder = screens_base_path + "/" + folder_name
+			var frames = _load_frames_from_folder(full_folder)
 			if !frames.empty():
 				_animations[folder_name] = frames
+			else:
+				_load_nested_animations(full_folder, folder_name)
 		folder_name = dir.get_next()
 	dir.list_dir_end()
+
+func _load_nested_animations(parent_path: String, prefix: String):
+	var sub = Directory.new()
+	if sub.open(parent_path) != OK:
+		return
+	
+	sub.list_dir_begin(true, true)
+	var sub_name = sub.get_next()
+	while sub_name != "":
+		if sub.current_is_dir():
+			var frames = _load_frames_from_folder(parent_path + "/" + sub_name)
+			if !frames.empty():
+				_animations[prefix + "/" + sub_name] = frames
+		sub_name = sub.get_next()
+	sub.list_dir_end()
 
 func _load_frames_from_folder(folder_path: String) -> Array:
 	var dir = Directory.new()

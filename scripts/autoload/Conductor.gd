@@ -16,6 +16,7 @@ const SAFE_ZONE = SAFE_FRAMES / 60.0
 const COUNTDOWN_CONSTANT = -4
 
 onready var vocals = $Vocals
+onready var alerts = get_node_or_null("Alerts")
 onready var countdown_timer = $Countdown_Timer
 
 var bpm: float = 60
@@ -109,7 +110,21 @@ func play_song_with_countdown(song, bpm_, vocals_ = null, scroll_speed_ = 1):
 func stop_song():
 	stop()
 	vocals.stop()
+	stop_alert()
 	set_process(false)
+
+func play_alert(stream_, pitch_scale_ = 1.0):
+	if !alerts || !stream_:
+		return
+	alerts.stop()
+	alerts.stream = stream_
+	alerts.volume_db = 0
+	alerts.pitch_scale = pitch_scale_
+	alerts.play()
+
+func stop_alert():
+	if alerts:
+		alerts.stop()
 
 #### Update Loop #####################
 
