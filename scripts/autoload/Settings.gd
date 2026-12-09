@@ -44,6 +44,20 @@ func load_settings():
 		for key in _config_file.get_section_keys(section):
 			_settings[section][key] = _config_file.get_value(section, key)
 	
+	# Fusionar claves nuevas de default_settings.cfg que falten en un save antiguo
+	var default_cfg = ConfigFile.new()
+	if default_cfg.load(DEFAULT_SETTINGS) == OK:
+		var added = false
+		for section in default_cfg.get_sections():
+			if !(_settings.has(section)):
+				_settings[section] = {}
+			for key in default_cfg.get_section_keys(section):
+				if !(_settings[section].has(key)):
+					_settings[section][key] = default_cfg.get_value(section, key)
+					added = true
+		if added:
+			save_settings()
+	
 	update_volume("master")
 	update_volume("music")
 	update_volume("sfx")

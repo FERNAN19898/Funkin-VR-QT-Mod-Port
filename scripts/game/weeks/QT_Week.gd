@@ -73,7 +73,7 @@ func set_songs():
 	if !song_json_names.empty():
 		return
 	
-	song_json_names = ["censory-overload", "terminate"]
+	song_json_names = ["censory-overload", "termination"]
 	category = "qt"
 	extensions = ["ogg", "ogg", "ogg", "ogg"]
 	chart_type = SongChart.ChartType.SNIFF
@@ -96,7 +96,22 @@ func do_level_prep():
 		_set_health_bar_colors(Color(0.2, 0.75, 1.0, 1.0), Color(0.98, 0.25, 0.58, 1.0))
 	
 	_apply_stage_palette(songs[0].json_name)
+	_apply_classic_voices(songs[0])
 	_modchart.setup_song(songs[0].json_name, difficulty)
+
+func _apply_classic_voices(chart):
+	if !chart || !chart.needs_vocals:
+		return
+	var use_classic = Settings.has_setting("qt_misc", "classic_voices") && Settings.get_setting("qt_misc", "classic_voices")
+	if !use_classic:
+		return
+	var classic_path = "res://assets/music/qt/" + chart.json_name + "/Voices-classic." + chart.extension
+	if ResourceLoader.exists(classic_path):
+		var classic_stream = load(classic_path)
+		if classic_stream:
+			chart.vocals = classic_stream
+			if Conductor.vocals:
+				Conductor.vocals.stream = classic_stream
 
 func on_update(delta):
 	.on_update(delta)
@@ -153,6 +168,8 @@ func on_hurt_note_hit(dir):
 		return
 	
 	update_number_stat("combo", combo_number, 0, true)
+	if health - 0.05 <= 0:
+		Player.death_reason = "Hit a Hurt Note"
 	update_health(-0.05 )
 	Conductor.vocals.volume_db = -80
 	

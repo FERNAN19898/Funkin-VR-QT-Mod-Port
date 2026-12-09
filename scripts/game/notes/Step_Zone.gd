@@ -344,6 +344,16 @@ func within_safe_zone(strum_time, sustain_length = 0):
 func player_regular_note_check(note):
 	if note.deletion_timer == null:
 		var is_hurt = note.get("is_hurt", false)
+		var is_botplay = Settings.has_setting("qt_gameplay", "botplay") && Settings.get_setting("qt_gameplay", "botplay")
+		
+		if is_botplay:
+			if !is_hurt && Conductor.song_position >= note.strum_time:
+				note_good_hit_callback.call_func(note.direction, 0.0, lanes[note.direction].judgement_origin)
+				note.deletion_timer = 0.0
+			elif is_hurt && Conductor.song_position >= note.strum_time + Conductor.SAFE_ZONE:
+				note.deletion_timer = float(Settings.SCROLL_TIME / Conductor.scroll_speed)
+			return
+		
 		if within_safe_zone(note.strum_time) && lanes[note.direction].just_pressed:
 			if is_hurt:
 				if hurt_hit_callback:
@@ -361,6 +371,21 @@ func player_regular_note_check(note):
 
 func player_sustained_note_check(note, delta):
 	if note.deletion_timer == null:
+		var is_botplay = Settings.has_setting("qt_gameplay", "botplay") && Settings.get_setting("qt_gameplay", "botplay")
+		if is_botplay:
+			if "note_model" in note:
+				if Conductor.song_position >= note.strum_time:
+					note_good_hit_callback.call_func(note.direction, 0.0, lanes[note.direction].judgement_origin)
+					note.note_model.queue_free()
+					note.erase("note_model")
+			else:
+				sustain_hit_callback.call_func(note.direction, delta)
+				if Conductor.song_position >= note.strum_time + note.sustain_length:
+					note.deletion_timer = 0.0
+				elif note.sustain_part.translation.z >= 0:
+					note.sustain_part.get_node("Sustain_Length").scale.y = note.sustain_part.translation.z
+			return
+		
 		# First, we check whether or not we hit the note part of the sustained note...
 		if "note_model" in note:
 			if within_safe_zone(note.strum_time) && lanes[note.direction].just_pressed:

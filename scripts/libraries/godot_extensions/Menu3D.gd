@@ -7,9 +7,14 @@ var cur_menu_item = null
 func _process(delta):
 	var left_collider = Player.left_raycast.get_collider()
 	var right_collider = Player.right_raycast.get_collider()
+	var left_valid = left_collider in menu_items.keys()
+	var right_valid = right_collider in menu_items.keys()
 	
-	if GDScriptX.xor(left_collider in menu_items.keys(), right_collider in menu_items.keys()):
-		var menu_selection = left_collider.get_parent() if left_collider in menu_items.keys() else right_collider.get_parent()
+	if left_valid || right_valid:
+		var active_collider = right_collider if right_valid else left_collider
+		if Player.left_hand_trigger_just_pressed && left_valid:
+			active_collider = left_collider
+		var menu_selection = active_collider.get_parent()
 		
 		if cur_menu_item != menu_selection:
 			if cur_menu_item:
@@ -27,9 +32,8 @@ func _process(delta):
 	
 	var menu_area = cur_menu_item.get_node("Area")
 	
-	# Should already be mutually exclusive
-	if Player.left_hand_trigger_just_pressed  && Player.left_raycast.get_collider()  == menu_area || \
-	   Player.right_hand_trigger_just_pressed && Player.right_raycast.get_collider() == menu_area:
+	if (Player.left_hand_trigger_just_pressed && left_collider == menu_area) || \
+	   (Player.right_hand_trigger_just_pressed && right_collider == menu_area):
 		do_menu_item_action()
 
 func do_menu_item_action():

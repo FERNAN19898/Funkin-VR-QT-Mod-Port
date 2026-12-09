@@ -1,18 +1,5 @@
 extends Reference
 
-const TV_STATE_MAP = {
-	0: "tv_static", 				# STATIC EN EL MOD ORIGINAL, TODOS STATIC
-	1: "tv_attention",				# ALERT EN EL MOD ORIGINAL, TODOS ALERT
-	2: "tv_dodgewithyourbody",		# INSTRUCTIONS PART 1 EN EL MOD ORIGINAL, 
-	3: "tv_dodgeon3rdbeat",
-	4: "tv_bewaresawblades",
-	5: "tv_exclamation",
-	6: "tv_static",
-	7: "tv_bluescreen",
-	8: "tv_attention",
-	9: "tv_drop"
-}
-
 var _level: Level = null
 var _stage: Spatial = null
 var _stage_base_origin: Vector3 = Vector3.ZERO
@@ -43,6 +30,9 @@ func setup_song(json_name: String, difficulty: String):
 	_level.onetime_events = []
 	set_all_tvs("tv_static")
 	_load_json_tv_events(json_name, difficulty)
+	
+	if !_is_opt("qt_gameplay", "modcharts", true):
+		return
 	
 	match json_name:
 		"carefree":
@@ -118,17 +108,40 @@ func set_tv_idx(idx: int, anim_name: String):
 			tv.play_animation(anim_name)
 
 func set_hud_visible(is_visible: bool):
+	if !_is_opt("qt_gameplay", "modcharts", true) && !is_visible:
+		return
 	if _level && _level.get_node_or_null("HUD"):
 		_level.get_node("HUD").visible = is_visible
 
 func set_strums_visible(is_visible: bool):
+	if !_is_opt("qt_gameplay", "modcharts", true) && !is_visible:
+		return
 	if _level:
 		_level.player_step_zone.visible = is_visible
 		_level.opponent_step_zone.visible = is_visible
 
 func shake_stage(intensity: float = 0.08, duration: float = 0.25):
+	if !_is_opt("qt_graphics", "stage_shake", true):
+		return
 	_shake_intensity = intensity
 	_shake_timer = duration
+
+func is_flashing_enabled() -> bool:
+	return _is_opt("qt_graphics", "flashing_lights", true)
+
+func is_camera_fx_enabled() -> bool:
+	return _is_opt("qt_graphics", "camera_effects", true)
+
+func is_sawblade_enabled() -> bool:
+	return _is_opt("qt_gameplay", "sawblade_mechanic", true)
+
+func is_classic_mode() -> bool:
+	return _is_opt("qt_gameplay", "classic_mode", false)
+
+func _is_opt(section: String, key: String, default_val: bool) -> bool:
+	if Settings.has_setting(section, key):
+		return bool(Settings.get_setting(section, key))
+	return default_val
 
 func _add_beat_event(beat: float, method_name: String, args: Array = []):
 	_level.onetime_events.append([
@@ -158,8 +171,11 @@ func _find_tv_nodes(node: Node) -> Array:
 
 func _load_json_tv_events(json_name: String, difficulty: String):
 	var chart_path = "res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
-	if json_name == "termination" && difficulty == "-hard":
-		chart_path = "res://assets/data/qt/termination/termination.json"
+	if json_name == "termination":
+		if is_classic_mode():
+			chart_path = "res://assets/data/qt/termination/termination-hard.json"
+		elif difficulty == "-hard":
+			chart_path = "res://assets/data/qt/termination/termination.json"
 	
 	var paths = [
 		"res://assets/data/qt/" + json_name + "/events.json",
@@ -211,8 +227,29 @@ func _on_street_tv_state(state_id: int):
 			set_tv_idx(1, "tv_exclamation")
 			set_tv_idx(6, "tv_watchout")
 		5:
-			set_all_tvs("tv_glitch")
+			set_all_tvs("tv_static")
+			set_tv_idx(1, "tv_gear")
+			set_tv_idx(4, "tv_eye")
+			set_tv_idx(5, "tv_chains")
+			set_tv_idx(6, "tv_eye")
+			
 		6:
 			set_all_tvs("tv_glitch")
-		_:
-			set_all_tvs(TV_STATE_MAP.get(state_id, "tv_static"))
+		7:
+			set_all_tvs("tv_bluescreen")
+		8:
+			# Heart no hecho aun
+			set_all_tvs("tv_geat")
+		9:
+			set_all_tvs("tv_static")
+			set_tv_idx(1, "tv_exclamation")
+			set_tv_idx(2, "tv_incomingdrop")
+			set_tv_idx(4, "tv_incomingdrop")
+			set_tv_idx(5, "tv_exclamation")
+			set_tv_idx(6, "tv_incomingdrop")
+		24 | 420 | 69:  
+			# Sweet hazard
+			set_all_tvs("tv_sus")
+		198: 
+			# My own sussy mongus
+			set_all_tvs("tv_fersususmongus")

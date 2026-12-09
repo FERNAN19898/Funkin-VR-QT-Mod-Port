@@ -662,6 +662,8 @@ func on_note_miss():
 		return
 	
 	update_number_stat("combo", combo_number, 0, true)
+	if health + HEALTH_PENALTY_MISS <= 0 && Player.death_reason == "":
+		Player.death_reason = "Missed too many notes"
 	update_health(HEALTH_PENALTY_MISS)
 	
 	if !Player.DEBUG:
@@ -679,6 +681,8 @@ func on_sustain_part_miss(delta):
 	if Player.DEBUG:
 		return
 	
+	if health + HEALTH_PENALTY_MISS * delta <= 0 && Player.death_reason == "":
+		Player.death_reason = "Missed too many notes"
 	update_health(HEALTH_PENALTY_MISS * delta)
 	
 	if !Player.DEBUG:

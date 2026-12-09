@@ -8,9 +8,9 @@ uniform float emission_energy : hint_range(0.0, 16.0) = 1.6;
 uniform bool screen_enabled = true;
 uniform vec4 glass_albedo : hint_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float glass_roughness : hint_range(0.0, 1.0) = 0.12;
-uniform float scanline_count : hint_range(20.0, 480.0) = 40.0;
-uniform float scanline_intensity : hint_range(0.0, 1.0) = 0.75;
-uniform float scanline_speed : hint_range(0.0, 30.0) = 12.0;
+uniform float scanline_count : hint_range(20.0, 480.0) = 18.0;
+uniform float scanline_intensity : hint_range(0.0, 1.0) = 0.5;
+uniform float scanline_speed : hint_range(0.0, 30.0) = 32.0;
 
 void fragment() {
 	ALBEDO = glass_albedo.rgb;

@@ -45,7 +45,15 @@ var difficulty_info = [
 		l2 = "f51700",
 		l3 = "cb1300"
 	},
+	{
+		l1 = "d400ff",
+		l2 = "9900cc",
+		l3 = "5f0088"
+	}
 ]
+
+var _song_diffs = [] # Array de { suffix, label, color_idx, sprite_frame }
+var _custom_diff_label: Label = null
 
 func _ready():
 	menu_items = {
@@ -78,10 +86,25 @@ func _ready():
 		icon_idx_list.append(freeplay_list[song_name].icon_idx)
 		char_name_list.append(freeplay_list[song_name].char_name)
 	
+	_setup_custom_diff_label()
 	change_song(0)
 	change_difficulty(0)
 	
 	Player.play_transition(Player.Transition.FADE_IN)
+
+func _setup_custom_diff_label():
+	_custom_diff_label = Label.new()
+	_custom_diff_label.visible = false
+	_custom_diff_label.rect_position = difficulty_display.position - Vector2(180, 35)
+	_custom_diff_label.rect_size = Vector2(360, 70)
+	_custom_diff_label.align = Label.ALIGN_CENTER
+	_custom_diff_label.valign = Label.VALIGN_CENTER
+	_custom_diff_label.add_font_override("font", preload("res://assets/fonts/comic_helvetic/CH_Light_48.tres"))
+	_custom_diff_label.add_color_override("font_color", Color.white)
+	_custom_diff_label.add_color_override("font_color_shadow", Color.black)
+	_custom_diff_label.add_constant_override("shadow_offset_x", 3)
+	_custom_diff_label.add_constant_override("shadow_offset_y", 3)
+	difficulty_display.get_parent().add_child(_custom_diff_label)
 
 func _process(delta):
 	if !inst_player.playing:
@@ -172,7 +195,32 @@ func change_song(increment):
 	
 	char_name_display.text = char_name_list[song_idx]
 	
-	update_score(song_list[song_idx].json_name)
+	_rebuild_song_diffs(song_list[song_idx])
+	difficulty_idx = clamp(difficulty_idx, 0, max(0, _song_diffs.size() - 1))
+	change_difficulty(0)
+
+func _rebuild_song_diffs(cur_song):
+	_song_diffs = []
+	if cur_song.json_name == "termination":
+		_song_diffs = [
+			{"suffix": "", "label": "VERY HARD", "color_idx": 3, "sprite_frame": -1},
+			{"suffix": "-hard", "label": "CLASSIC", "color_idx": 2, "sprite_frame": -1}
+		]
+		return
+	
+	var base_path = "res://assets/data/" + cur_song.category + "/" + cur_song.json_name + "/" + cur_song.json_name
+	var f = File.new()
+	if f.file_exists(base_path + "-easy.json"):
+		_song_diffs.append({"suffix": "-easy", "label": "EASY", "color_idx": 0, "sprite_frame": 0})
+	if f.file_exists(base_path + ".json"):
+		_song_diffs.append({"suffix": "", "label": "NORMAL", "color_idx": 1, "sprite_frame": 1})
+	if f.file_exists(base_path + "-hard.json"):
+		_song_diffs.append({"suffix": "-hard", "label": "HARD", "color_idx": 2, "sprite_frame": 2})
+	if f.file_exists(base_path + "-harder.json"):
+		_song_diffs.append({"suffix": "-harder", "label": "HARDER", "color_idx": 3, "sprite_frame": -1})
+	
+	if _song_diffs.empty():
+		_song_diffs.append({"suffix": "", "label": "NORMAL", "color_idx": 1, "sprite_frame": 1})
 
 func get_song_name(idx):
 	return freeplay_list[freeplay_list.keys()[idx]].corrected_name if \
@@ -180,25 +228,32 @@ func get_song_name(idx):
 		   song_list[idx].song_name.capitalize()
 
 func change_difficulty(increment):
-	difficulty_idx = wrapi(difficulty_idx + increment, 0, difficulty_info.size())
+	if _song_diffs.empty():
+		return
+	difficulty_idx = wrapi(difficulty_idx + increment, 0, _song_diffs.size())
+	var diff_data = _song_diffs[difficulty_idx]
+	var c_idx = diff_data["color_idx"]
 	
-	diff_bg_l1.self_modulate = difficulty_info[difficulty_idx].l1
-	diff_bg_l2.self_modulate = difficulty_info[difficulty_idx].l2
-	diff_bg_l3.self_modulate = difficulty_info[difficulty_idx].l3
+	diff_bg_l1.self_modulate = difficulty_info[c_idx].l1
+	diff_bg_l2.self_modulate = difficulty_info[c_idx].l2
+	diff_bg_l3.self_modulate = difficulty_info[c_idx].l3
 	
-	difficulty_display.frame = difficulty_idx
+	if diff_data["sprite_frame"] >= 0:
+		difficulty_display.show()
+		difficulty_display.frame = diff_data["sprite_frame"]
+		if _custom_diff_label:
+			_custom_diff_label.hide()
+	else:
+		difficulty_display.hide()
+		if _custom_diff_label:
+			_custom_diff_label.text = diff_data["label"]
+			_custom_diff_label.show()
 	
 	update_score(song_list[song_idx].json_name)
 
 func update_score(track_filename):
 	var score = 0
-	
-	var difficulty_suffix = ""
-	match difficulty_idx:
-		0:
-			difficulty_suffix = "-easy"
-		2:
-			difficulty_suffix = "-hard"
+	var difficulty_suffix = _song_diffs[difficulty_idx]["suffix"] if !_song_diffs.empty() else ""
 	
 	if Settings.has_setting(song_list[song_idx].category, track_filename + difficulty_suffix):
 		score = Settings.get_setting(song_list[song_idx].category, track_filename + difficulty_suffix)
@@ -217,12 +272,7 @@ func play_level():
 	get_tree().create_timer(0.8).connect("timeout", Player, "play_transition", [Player.Transition.FADE_OUT], CONNECT_ONESHOT)
 	yield(get_tree().create_timer(1.3), "timeout")
 	
-	var difficulty_suffix = ""
-	match difficulty_idx:
-		0:
-			difficulty_suffix = "-easy"
-		2:
-			difficulty_suffix = "-hard"
+	var difficulty_suffix = _song_diffs[difficulty_idx]["suffix"] if !_song_diffs.empty() else ""
 	
 	var cur_song = song_list[song_idx]
 	

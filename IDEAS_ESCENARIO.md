@@ -21,6 +21,16 @@ Lista de ideas pendientes para pulir la ambientación de `Street.tscn` y las mec
   * **Clímax de *Termination*:** Se rompen las tuberías de vapor de la pared y caen/quedan tiradas en el suelo.
   * ***Cessation*:** Reutiliza el callejón ya destruido con las tuberías tiradas en el suelo como consecuencia de la batalla anterior.
 
+### Elementos inspirados en *QT Rewired* (y detalles VR)
+* **Panel eléctrico / caja de fusibles (pared izquierda):** Caja metálica con triángulo rojo de peligro y tubos bajando; puede parpadear y soltar chispas cuando hay alerta o sierra.
+* **Tubería vertical con bridas/uniones (pared derecha):** Conectada al circuito de tuberías y vaporizadores.
+* **Tacho de basura metálico con tapa:** Colocado junto a la pared/TVs; en los terremotos de *Termination* la tapa puede vibrar ligeramente.
+* **Cajas de cartón selladas:** Cajas con cinta y flechas de orientación en las esquinas del callejón para dar volumen y profundidad en VR.
+* **Crayones tirados en el suelo + cajita de crayones:** Crayones de colores (rosa, azul, rojo) junto a los dibujos de la pared para contar la historia visual de QT.
+* **Cables gruesos por el suelo:** Cables saliendo detrás de cada TV conectando visualmente las pantallas con el panel eléctrico.
+* **Banqueta / borde de concreto 3D:** Escalón bajo rodeando la base de las paredes para separar el asfalto del muro.
+* **Cartel rasgado de *Missing*:** Colocado en 3D o con relieve/cinta en la pared derecha.
+
 ---
 
 ## 2. Mecánica Elegida: Expulsadores de Sierras en las Paredes

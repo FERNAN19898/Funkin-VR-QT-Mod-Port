@@ -34,6 +34,35 @@ onready var version_text = $Options_VP/Options_GUI/Version
 
 var cur_page = 0
 
+const QT_OPTION_PAGES = [
+	{
+		"title": "QT Mod - Gameplay",
+		"options": [
+			{"section": "qt_gameplay", "key": "classic_mode", "label": "Classic Mode"},
+			{"section": "qt_gameplay", "key": "sawblade_mechanic", "label": "Sawblade Mechanic"},
+			{"section": "qt_gameplay", "key": "modcharts", "label": "Modcharts"},
+			{"section": "qt_gameplay", "key": "botplay", "label": "Botplay (Spectator)"}
+		]
+	},
+	{
+		"title": "QT Mod - Graphics",
+		"options": [
+			{"section": "qt_graphics", "key": "flashing_lights", "label": "Flashing Lights"},
+			{"section": "qt_graphics", "key": "stage_shake", "label": "Stage Shake"},
+			{"section": "qt_graphics", "key": "camera_effects", "label": "Camera Effects"}
+		]
+	},
+	{
+		"title": "QT Mod - Misc",
+		"options": [
+			{"section": "qt_misc", "key": "classic_voices", "label": "Classic Voices"}
+		]
+	}
+]
+
+var _qt_toggle_buttons: Dictionary = {} # button_name -> { section, key, value_label }
+var _qt_page_titles: Array = []
+
 func _ready():
 	menu_items = {
 		$Prev_Page/Area: null,
@@ -74,6 +103,8 @@ func _ready():
 		$Page3_Buttons/Scale_Up_T/Area: null,
 		$Page3_Buttons/Scale_Up_H/Area: null
 	}
+	
+	_build_qt_option_pages()
 	
 	change_page(0)
 	
@@ -165,6 +196,112 @@ func do_menu_item_action():
 			change_step_zone(Vector3(), 0, 0.1)
 		"Scale_Up_H":
 			change_step_zone(Vector3(), 0, 0.01)
+		_:
+			if _qt_toggle_buttons.has(cur_menu_item.name):
+				_toggle_qt_option(cur_menu_item.name)
+
+func _build_qt_option_pages():
+	var gui_root = $Options_VP/Options_GUI
+	var row_font = preload("res://assets/fonts/comic_helvetic/CH_Light_48.tres")
+	var btn_shape = BoxShape.new()
+	btn_shape.extents = Vector3(0.85, 0.09, 0.02)
+	
+	for p_idx in range(QT_OPTION_PAGES.size()):
+		var page_def = QT_OPTION_PAGES[p_idx]
+		_qt_page_titles.append(page_def["title"])
+		
+		var page_2d = Control.new()
+		page_2d.name = "Page" + str(4 + p_idx)
+		page_2d.visible = false
+		gui_root.add_child(page_2d)
+		option_pages.append(page_2d)
+		
+		var buttons_3d = Spatial.new()
+		buttons_3d.name = "Page" + str(4 + p_idx) + "_Buttons"
+		buttons_3d.translation = Vector3(0, 1.125, -2.0)
+		add_child(buttons_3d)
+		
+		var start_btn_idx = menu_items.size()
+		var opts = page_def["options"]
+		for r_idx in range(opts.size()):
+			var opt = opts[r_idx]
+			var y_2d = 210.0 + r_idx * 95.0
+			
+			var name_lbl = Label.new()
+			name_lbl.rect_position = Vector2(240.0, y_2d)
+			name_lbl.rect_size = Vector2(560.0, 70.0)
+			name_lbl.add_font_override("font", row_font)
+			name_lbl.add_color_override("font_color", Color.white)
+			name_lbl.add_color_override("font_color_shadow", Color.black)
+			name_lbl.add_constant_override("shadow_offset_x", 2)
+			name_lbl.add_constant_override("shadow_offset_y", 2)
+			name_lbl.valign = Label.VALIGN_CENTER
+			name_lbl.text = opt["label"]
+			page_2d.add_child(name_lbl)
+			
+			var val_lbl = Label.new()
+			val_lbl.rect_position = Vector2(820.0, y_2d)
+			val_lbl.rect_size = Vector2(220.0, 70.0)
+			val_lbl.add_font_override("font", row_font)
+			val_lbl.add_color_override("font_color_shadow", Color.black)
+			val_lbl.add_constant_override("shadow_offset_x", 2)
+			val_lbl.add_constant_override("shadow_offset_y", 2)
+			val_lbl.align = Label.ALIGN_RIGHT
+			val_lbl.valign = Label.VALIGN_CENTER
+			page_2d.add_child(val_lbl)
+			
+			var btn_name = "QT_Opt_" + opt["section"] + "_" + opt["key"]
+			var btn_spatial = Spatial.new()
+			btn_spatial.name = btn_name
+			btn_spatial.translation = Vector3(0.0, (360.0 - (y_2d + 35.0)) * 0.0025, 0.0)
+			buttons_3d.add_child(btn_spatial)
+			
+			var area = Area.new()
+			area.name = "Area"
+			var col = CollisionShape.new()
+			col.name = "CollisionShape"
+			col.shape = btn_shape
+			area.add_child(col)
+			btn_spatial.add_child(area)
+			
+			var anim_player = AnimationPlayer.new()
+			anim_player.name = "AnimationPlayer"
+			anim_player.add_animation("Hover", _make_label_color_anim(btn_spatial, name_lbl, Color(0, 0.93, 1, 1)))
+			anim_player.add_animation("Normal", _make_label_color_anim(btn_spatial, name_lbl, Color.white))
+			anim_player.add_animation("Selected", _make_label_color_anim(btn_spatial, name_lbl, Color(0.98, 0.81, 0.32, 1)))
+			btn_spatial.add_child(anim_player)
+			
+			menu_items[area] = null
+			_qt_toggle_buttons[btn_name] = {
+				"section": opt["section"],
+				"key": opt["key"],
+				"value_label": val_lbl
+			}
+			_refresh_qt_option_label(btn_name)
+		
+		var end_btn_idx = menu_items.size() - 1
+		button_ranges.append([start_btn_idx, end_btn_idx])
+
+func _make_label_color_anim(from_node: Node, lbl: Label, col: Color) -> Animation:
+	var anim = Animation.new()
+	anim.length = 0.1
+	var track = anim.add_track(Animation.TYPE_VALUE)
+	anim.track_set_path(track, String(from_node.get_path_to(lbl)) + ":modulate")
+	anim.track_insert_key(track, 0.0, col)
+	return anim
+
+func _toggle_qt_option(btn_name: String):
+	var info = _qt_toggle_buttons[btn_name]
+	var cur_val = bool(Settings.get_setting(info["section"], info["key"]))
+	Settings.set_setting(info["section"], info["key"], !cur_val)
+	_refresh_qt_option_label(btn_name)
+
+func _refresh_qt_option_label(btn_name: String):
+	var info = _qt_toggle_buttons[btn_name]
+	var cur_val = bool(Settings.get_setting(info["section"], info["key"]))
+	var val_lbl: Label = info["value_label"]
+	val_lbl.text = "ON" if cur_val else "OFF"
+	val_lbl.add_color_override("font_color", Color(0.25, 1.0, 0.4, 1.0) if cur_val else Color(1.0, 0.3, 0.3, 1.0))
 
 func change_page(increment):
 	cur_page = wrapi(cur_page + increment, 0, len(option_pages))
@@ -175,6 +312,8 @@ func change_page(increment):
 		subtitle.text = "Player Height"
 	elif cur_page == 2:
 		subtitle.text = "Step Zone"
+	elif cur_page >= 3 && (cur_page - 3) < _qt_page_titles.size():
+		subtitle.text = _qt_page_titles[cur_page - 3]
 	else:
 		subtitle.text = "Volume"
 	
