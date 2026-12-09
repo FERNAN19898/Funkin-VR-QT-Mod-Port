@@ -41,11 +41,13 @@ onready var left_hand = $Player_Model/Left_Hand
 onready var left_hand_model = $Player_Model/Left_Hand/Hand_Model
 onready var left_raycast = $Player_Model/Left_Hand/RayCast
 onready var left_collision_indicator = $Player_Model/Left_Hand/Ray_Collision_Indicator
+var _left_laser: MeshInstance = null
 
 onready var right_hand = $Player_Model/Right_Hand
 onready var right_hand_model = $Player_Model/Right_Hand/Hand_Model
 onready var right_raycast = $Player_Model/Right_Hand/RayCast
 onready var right_collision_indicator = $Player_Model/Right_Hand/Ray_Collision_Indicator
+var _right_laser: MeshInstance = null
 
 onready var bf_model = $Player_Model/Boyfriend
 onready var bf_skeleton = $"Player_Model/Boyfriend/Boyfriend Armature/Skeleton"
@@ -91,6 +93,7 @@ onready var pause_music = $Pause_Menu/Pause_Music
 
 var can_pause = false
 var pause_timer: SceneTreeTimer
+var death_reason: String = ""
 
 # VR Interface Stuff
 
@@ -137,6 +140,12 @@ func _ready():
 		
 		left_raycast.cast_to = Vector3(0, 0, -10)
 		right_raycast.cast_to = Vector3(0, 0, -10)
+	
+	left_raycast.rotation_degrees = Vector3(-35, -5, 0)
+	right_raycast.rotation_degrees = Vector3(-35, 5, 0)
+	
+	_left_laser = _create_laser_mesh(left_raycast)
+	_right_laser = _create_laser_mesh(right_raycast)
 	
 	retry_text.hide()
 	retry_info.hide()
@@ -222,17 +231,66 @@ func _process(delta):
 	left_raycast.force_raycast_update()
 	right_raycast.force_raycast_update()
 	
-	if left_raycast.is_colliding():
-		left_collision_indicator.show()
-		left_collision_indicator.global_transform.origin = left_raycast.get_collision_point()
-	else:
-		left_collision_indicator.hide()
+	var show_pointers = _should_show_vr_pointers()
+	_update_hand_pointer(left_raycast, _left_laser, left_collision_indicator, show_pointers)
+	_update_hand_pointer(right_raycast, _right_laser, right_collision_indicator, show_pointers)
+
+func _create_laser_mesh(parent_ray: RayCast) -> MeshInstance:
+	var laser = MeshInstance.new()
+	var cyl = CylinderMesh.new()
+	cyl.top_radius = 0.0025
+	cyl.bottom_radius = 0.0025
+	cyl.height = 1.0
+	cyl.radial_segments = 8
+	var mat = SpatialMaterial.new()
+	mat.flags_unshaded = true
+	mat.flags_transparent = true
+	mat.albedo_color = Color(0.25, 0.85, 1.0, 0.75)
+	cyl.material = mat
+	laser.mesh = cyl
+	laser.cast_shadow = GeometryInstance.SHADOW_CASTING_SETTING_OFF
+	parent_ray.add_child(laser)
+	return laser
+
+func _should_show_vr_pointers() -> bool:
+	if get_tree().paused || death_menu.visible:
+		return true
+	var main_node = get_tree().root.get_node_or_null("Main")
+	if main_node:
+		for child in main_node.get_children():
+			if child is Level:
+				return false
+	return true
+
+func _update_hand_pointer(ray: RayCast, laser: MeshInstance, indicator: Spatial, show_pointer: bool):
+	if !show_pointer:
+		if laser: laser.hide()
+		if indicator: indicator.hide()
+		return
 	
-	if right_raycast.is_colliding():
-		right_collision_indicator.show()
-		right_collision_indicator.global_transform.origin = right_raycast.get_collision_point()
+	var dir = ray.cast_to.normalized()
+	var max_len = 3.5
+	var hit = ray.is_colliding()
+	var dist = max_len
+	
+	if hit:
+		var hit_point = ray.get_collision_point()
+		dist = ray.global_transform.origin.distance_to(hit_point)
+		if indicator:
+			indicator.show()
+			indicator.global_transform.origin = hit_point
 	else:
-		right_collision_indicator.hide()
+		if indicator:
+			indicator.hide()
+	
+	if laser:
+		laser.show()
+		laser.scale = Vector3(1.0, dist, 1.0)
+		laser.translation = dir * (dist * 0.5)
+		if abs(dir.y) > 0.99:
+			laser.rotation_degrees = Vector3.ZERO
+		else:
+			laser.rotation_degrees = Vector3(90, 0, 0)
 	
 	blue_balls.global_transform = Transform(Basis(Quat(bf_model.global_transform.basis.get_rotation_quat())), bf_model.global_transform.origin)
 
@@ -275,6 +333,15 @@ func do_game_over(death_sound = null, death_music = null, retry_sound = null):
 											 0.38, Tween.TRANS_EXPO, Tween.EASE_IN)
 			death_tween.start()
 			yield(get_tree().create_timer(34 / 24.0), "timeout")
+			
+			var retry_vp = $Death_Menu/Retry_Info_VP
+			var retry_lbl = $Death_Menu/Retry_Info_VP/Label
+			if death_reason != "":
+				retry_vp.size = Vector2(2052, 270)
+				retry_lbl.text = "Cause of death: " + death_reason + "\nPress TRIGGER to retry.\nHold before death or mic drop to quickly retry."
+			else:
+				retry_vp.size = Vector2(2052, 177)
+				retry_lbl.text = "Press TRIGGER to retry.\nHold before death or mic drop to quickly retry."
 			
 			retry_text.show()
 			retry_info.show()
@@ -328,6 +395,7 @@ func do_game_over(death_sound = null, death_music = null, retry_sound = null):
 		
 		switch_materials()
 		play_transition(Transition.FADE_IN)
+		death_reason = ""
 		emit_signal("retry")
 	else:
 		dropped_mic.hide()
@@ -345,6 +413,7 @@ func do_game_over(death_sound = null, death_music = null, retry_sound = null):
 		main_vp.get_child(main_vp.get_child_count() - 1).load_scene("res://prototypes/menus/main_menu/Main_Menu.tscn")
 		
 		death_menu.hide()
+		death_reason = ""
 		switch_materials()
 
 func _retry_or_quit_pressed():
