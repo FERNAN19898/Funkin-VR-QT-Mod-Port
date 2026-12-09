@@ -118,6 +118,7 @@ func on_update(delta):
 	_modchart.update(delta)
 
 func do_level_cleanup():
+	.do_level_cleanup()
 	_modchart.cleanup()
 
 func _apply_stage_palette(json_name: String):

@@ -55,7 +55,8 @@ const QT_OPTION_PAGES = [
 	{
 		"title": "QT Mod - Misc",
 		"options": [
-			{"section": "qt_misc", "key": "classic_voices", "label": "Classic Voices"}
+			{"section": "qt_misc", "key": "classic_voices", "label": "Classic Voices"},
+			{"section": "qt_gameplay", "key": "joystick_strum", "label": "Joystick Move & Strum"}
 		]
 	}
 ]

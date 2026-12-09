@@ -6,6 +6,15 @@ enum LevelState {START, ADVANCING, END}
 const HEALTH_BOOST = 0.023
 const HEALTH_PENALTY_OVERTAP = -0.04
 const HEALTH_PENALTY_MISS = -0.0475
+const PLAYER_MOVE_SPEED = 3.2
+const PLAYER_JUMP_VELOCITY = 6.0
+const PLAYER_GRAVITY = 18.0
+
+var arena_bounds_min: Vector2 = Vector2(-4.2, -2.2)
+var arena_bounds_max: Vector2 = Vector2(4.2, 11.5)
+var _jump_vel_y: float = 0.0
+var _jump_height: float = 0.0
+var _prev_jump_held: bool = false
 
 # The previous two values are extremely confusing in the Funkin' source, so lemme explain:
 
@@ -254,6 +263,11 @@ func play_level(lvl_state):
 				
 				var cur_chart = songs[0]
 				
+				_jump_vel_y = 0.0
+				_jump_height = 0.0
+				_prev_jump_held = false
+				Player.reset_locomotion()
+				
 				print("")
 				
 				player_step_zone.clear_notes()
@@ -337,7 +351,10 @@ func do_ender_event():
 	pass
 
 func do_level_cleanup():
-	pass
+	_jump_vel_y = 0.0
+	_jump_height = 0.0
+	_prev_jump_held = false
+	Player.reset_locomotion()
 
 func generate_bpm_changes():
 	bpm_change_events = []
@@ -361,6 +378,9 @@ func _process(delta):
 	on_update(delta)
 
 func on_update(delta):
+	if !dying:
+		_update_player_locomotion(delta)
+	
 	player_step_zone.update(delta)
 	opponent_step_zone.update(delta)
 	
@@ -371,6 +391,43 @@ func on_update(delta):
 		update_random_events()
 		
 		update_opposing_zone_anims(delta)
+
+func _update_player_locomotion(delta):
+	if !Player.is_joystick_strum_enabled():
+		return
+	
+	var pos = Player.arvr_origin.translation
+	
+	if !Player.is_joystick_strum_active():
+		var move_stick = Player.get_stick_vector(false, 0.2)
+		if move_stick != Vector2.ZERO:
+			var cam_basis = Player.camera.global_transform.basis
+			var right = Vector3(cam_basis.x.x, 0.0, cam_basis.x.z)
+			var forward = Vector3(-cam_basis.z.x, 0.0, -cam_basis.z.z)
+			right = right.normalized() if right.length_squared() > 0.0001 else Vector3.RIGHT
+			forward = forward.normalized() if forward.length_squared() > 0.0001 else Vector3(0, 0, -1)
+			
+			var move_dir = right * move_stick.x + forward * move_stick.y
+			pos += move_dir * PLAYER_MOVE_SPEED * delta
+			pos.x = clamp(pos.x, arena_bounds_min.x, arena_bounds_max.x)
+			pos.z = clamp(pos.z, arena_bounds_min.y, arena_bounds_max.y)
+	
+	var jump_held = Player.is_jump_pressed()
+	var jump_just_pressed = jump_held && !_prev_jump_held
+	_prev_jump_held = jump_held
+	
+	if jump_just_pressed && _jump_height <= 0.001:
+		_jump_vel_y = PLAYER_JUMP_VELOCITY
+	
+	if _jump_height > 0.0 || _jump_vel_y > 0.0:
+		_jump_vel_y -= PLAYER_GRAVITY * delta
+		_jump_height += _jump_vel_y * delta
+		if _jump_height <= 0.0:
+			_jump_height = 0.0
+			_jump_vel_y = 0.0
+	
+	pos.y = _jump_height
+	Player.arvr_origin.translation = pos
 	
 #	if get_node_or_null("Left_Inner"):
 #		$Left_Inner.visible = GDScriptX.xor(Player.left_hand_aabb.intersects(player_step_zone.lanes[0].hitbox),

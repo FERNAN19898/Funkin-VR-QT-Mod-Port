@@ -16,6 +16,7 @@ const POS_ADJUSTMENT = Vector3(0, -0.10, 0)
 const SIZE_ADJUSTMENT = Vector3(0, 0.11, 0)
 const DOWNSTROKE_ARM_VEL = 0.12
 const DOWNSTROKE_HIT_VEL = -0.35
+const STICK_STRUM_THRESHOLD = 0.55
 var HALF_NOTE_DEPTH = 0.0425
 
 # ---------- Level Function References ----------
@@ -73,6 +74,8 @@ var _prev_right_hand_pos: Vector3 = Vector3.ZERO
 var _has_prev_hand_pos: bool = false
 var _left_downstroke_armed: bool = false
 var _right_downstroke_armed: bool = false
+var _prev_left_stick_dirs: Array = [false, false, false, false]
+var _prev_right_stick_dirs: Array = [false, false, false, false]
 
 # ---------- Game Processing ----------
 
@@ -342,6 +345,36 @@ func player_zone_process(delta):
 		else:
 			lanes[dir].just_pressed_buffer = 0
 	
+	var stick_strum_active = Player.is_joystick_strum_active()
+	var left_stick_now = [false, false, false, false]
+	var right_stick_now = [false, false, false, false]
+	var left_stick_just = [false, false, false, false]
+	var right_stick_just = [false, false, false, false]
+	
+	if stick_strum_active:
+		var ls = Player.get_stick_vector(false, 0.15)
+		var rs = Player.get_stick_vector(true, 0.15)
+		left_stick_now = [
+			ls.x <= -STICK_STRUM_THRESHOLD,
+			ls.y <= -STICK_STRUM_THRESHOLD,
+			ls.y >= STICK_STRUM_THRESHOLD,
+			ls.x >= STICK_STRUM_THRESHOLD
+		]
+		right_stick_now = [
+			rs.x <= -STICK_STRUM_THRESHOLD,
+			rs.y <= -STICK_STRUM_THRESHOLD,
+			rs.y >= STICK_STRUM_THRESHOLD,
+			rs.x >= STICK_STRUM_THRESHOLD
+		]
+		for d in range(4):
+			left_stick_just[d] = left_stick_now[d] && !_prev_left_stick_dirs[d]
+			right_stick_just[d] = right_stick_now[d] && !_prev_right_stick_dirs[d]
+		_prev_left_stick_dirs = left_stick_now
+		_prev_right_stick_dirs = right_stick_now
+	else:
+		_prev_left_stick_dirs = [false, false, false, false]
+		_prev_right_stick_dirs = [false, false, false, false]
+	
 	zones_left_hand_in = []
 	zones_right_hand_in = []
 	
@@ -365,21 +398,29 @@ func player_zone_process(delta):
 	
 		var left_hand_within_zone = lanes[dir].hitbox.has_point(cur_left_pos)
 		var right_hand_within_zone = lanes[dir].hitbox.has_point(cur_right_pos)
+		var physical_active = GDScriptX.xor(left_hand_within_zone, right_hand_within_zone)
+		var stick_held = stick_strum_active && (left_stick_now[dir] || right_stick_now[dir])
+		var stick_hit = stick_strum_active && (left_stick_just[dir] || right_stick_just[dir])
 		
-		if GDScriptX.xor(left_hand_within_zone, right_hand_within_zone):
-			var stroke_triggered = false
+		if physical_active:
 			if left_hand_within_zone:
 				zones_left_hand_in.append(dir)
-				stroke_triggered = left_downstroke_hit
 			else:
 				zones_right_hand_in.append(dir)
-				stroke_triggered = right_downstroke_hit
+		elif stick_held:
+			if left_stick_now[dir] && !(dir in zones_left_hand_in):
+				zones_left_hand_in.append(dir)
+			if right_stick_now[dir] && !(dir in zones_right_hand_in):
+				zones_right_hand_in.append(dir)
+		
+		if physical_active || stick_held:
+			var stroke_triggered = false
+			if physical_active:
+				stroke_triggered = left_downstroke_hit if left_hand_within_zone else right_downstroke_hit
 			
-			if !lanes[dir].continued_press || stroke_triggered:
-#				if lanes[dir].just_pressed_buffer == 0:
-#					emit_signal("overtap")
-#				el
-				if lanes[dir].just_pressed_time == 0 || stroke_triggered:
+			var should_trigger = (physical_active && (!lanes[dir].continued_press || stroke_triggered)) || stick_hit
+			if should_trigger:
+				if lanes[dir].just_pressed_time == 0 || stroke_triggered || stick_hit:
 					lanes[dir].just_pressed = true
 					lanes[dir].just_pressed_time = JUST_PRESSED_TIME
 			
@@ -401,19 +442,15 @@ func player_zone_process(delta):
 	
 	# ASSUMPTION: zones_left_hand_in and zones_right_hand_in both have a length that is 2 or less
 	
-	if len(zones_left_hand_in) == 0:
-		zones_left_hand_in = [-1, -1]
-	elif len(zones_left_hand_in) == 1:
+	if len(zones_left_hand_in) > 2:
+		zones_left_hand_in = [zones_left_hand_in[0], zones_left_hand_in[1]]
+	while len(zones_left_hand_in) < 2:
 		zones_left_hand_in.append(-1)
-	elif len(zones_left_hand_in) > 2:
-		assert(false)
 	
-	if len(zones_right_hand_in) == 0:
-		zones_right_hand_in = [-1, -1]
-	elif len(zones_right_hand_in) == 1:
+	if len(zones_right_hand_in) > 2:
+		zones_right_hand_in = [zones_right_hand_in[0], zones_right_hand_in[1]]
+	while len(zones_right_hand_in) < 2:
 		zones_right_hand_in.append(-1)
-	elif len(zones_right_hand_in) > 2:
-		assert(false)
 
 func player_note_process(delta):
 #	var valid_lane_press = [false, false, false, false]

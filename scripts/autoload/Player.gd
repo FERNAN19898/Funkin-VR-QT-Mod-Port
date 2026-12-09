@@ -418,6 +418,7 @@ func do_game_over(death_sound = null, death_music = null, retry_sound = null):
 		var main_vp = get_tree().root
 		main_vp.get_child(main_vp.get_child_count() - 1).load_scene("res://prototypes/menus/main_menu/Main_Menu.tscn")
 		
+		reset_locomotion()
 		death_menu.hide()
 		death_reason = ""
 		switch_materials()
@@ -576,6 +577,33 @@ func on_controller_button_detected(button, is_right_hand, pressed):
 
 			var main_vp = get_tree().root
 			main_vp.get_child(main_vp.get_child_count() - 1).load_scene("res://prototypes/menus/main_menu/Main_Menu.tscn")
+			reset_locomotion()
+
+func get_stick_vector(is_right_hand: bool, deadzone: float = 0.2) -> Vector2:
+	var hand: ARVRController = right_hand if is_right_hand else left_hand
+	if !hand:
+		return Vector2.ZERO
+	var v = Vector2(hand.get_joystick_axis(0), hand.get_joystick_axis(1))
+	if v.length() < deadzone:
+		return Vector2.ZERO
+	return v
+
+func is_joystick_strum_enabled() -> bool:
+	if Settings.has_setting("qt_gameplay", "joystick_strum"):
+		return bool(Settings.get_setting("qt_gameplay", "joystick_strum"))
+	return true
+
+func is_joystick_strum_active() -> bool:
+	return is_joystick_strum_enabled() && right_hand_trigger_continued_press
+
+func is_jump_pressed() -> bool:
+	var left_jump = left_hand && (left_hand.is_button_pressed(JOY_OCULUS_AX) || left_hand.is_button_pressed(JOY_VR_PAD))
+	var right_jump = right_hand && (right_hand.is_button_pressed(JOY_OCULUS_AX) || right_hand.is_button_pressed(JOY_VR_PAD))
+	return left_jump || right_jump
+
+func reset_locomotion():
+	if arvr_origin:
+		arvr_origin.translation = Vector3.ZERO
 
 func set_rumble(for_right_hand, intensity):
 	if for_right_hand:
