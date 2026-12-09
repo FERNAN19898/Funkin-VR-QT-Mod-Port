@@ -15,6 +15,7 @@ var _tv_nodes: Array = []
 var _tvs_by_name: Dictionary = {}
 var _center_tv = null
 var _alert_sound_manager = null
+var _gas_jets: Array = []
 
 var _center_tv_alert_active: bool = false
 var _center_tv_resume_timer: float = 0.0
@@ -48,6 +49,14 @@ func init(level: Level):
 		_alert_sound_manager = _center_tv.get_node_or_null("Alert_SoundManager")
 	else:
 		_alert_sound_manager = null
+	
+	_gas_jets = []
+	if _stage && _stage.has_node("GasEffects"):
+		for child in _stage.get_node("GasEffects").get_children():
+			if child.has_method("trigger_burst"):
+				_gas_jets.append(child)
+	else:
+		_gas_jets = _find_gas_jets(level)
 
 func setup_song(json_name: String, difficulty: String):
 	cleanup()
@@ -99,6 +108,9 @@ func cleanup():
 			_alert_sound_manager.stop()
 	if _center_tv:
 		_center_tv.set_screen_enabled(true)
+	for jet in _gas_jets:
+		if jet && jet.has_method("stop_burst"):
+			jet.stop_burst()
 	_shake_timer = 0.0
 	_shake_intensity = 0.0
 	if _stage:
@@ -117,8 +129,16 @@ func _setup_careless():
 	pass
 
 func _setup_censory_overload():
-	# Eventos específicos de Censory-Overload
-	pass
+	# Port directo de PlayState.hx (beatHit -> case 'censory-overload')
+	for beat in range(80, 209, 16):
+		_add_beat_event(float(beat), "_on_gas_effect", ["burst"])
+	for beat in range(304, 433, 8):
+		_add_beat_event(float(beat), "_on_gas_effect", ["burstfast"])
+	for beat in range(560, 689, 4):
+		_add_beat_event(float(beat), "_on_gas_effect", ["burstfaster"])
+	_add_beat_event(702.0, "_on_gas_effect", ["burst"])
+	for beat in range(834, 961, 4):
+		_add_beat_event(float(beat), "_on_gas_effect", ["burstfaster"])
 
 func _setup_termination():
 	pass
@@ -212,6 +232,14 @@ func _find_tv_nodes(node: Node) -> Array:
 		result += _find_tv_nodes(child)
 	return result
 
+func _find_gas_jets(node: Node) -> Array:
+	var result = []
+	if node != _level && node.has_method("trigger_burst"):
+		result.append(node)
+	for child in node.get_children():
+		result += _find_gas_jets(child)
+	return result
+
 func _load_json_tv_events(json_name: String, difficulty: String):
 	var chart_path = "res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
 	if json_name == "termination" && is_classic_mode():
@@ -224,6 +252,7 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 	var tv_func = funcref(self, "_on_street_tv_state")
 	var prepare_func = funcref(self, "_on_saw_prepare")
 	var alert_func = funcref(self, "_on_saw_alert")
+	var gas_func = funcref(self, "_on_gas_effect")
 	
 	for path in paths:
 		var file = File.new()
@@ -268,6 +297,14 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 						alert_func,
 						[level, is_instakill]
 					])
+				elif ev_name == "Gas Effect":
+					var gas_anim = str(ev[1]).strip_edges().to_lower() if (ev.size() > 1 && ev[1] != null) else "burst"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						gas_func,
+						[gas_anim]
+					])
 
 func _parse_alert_level(raw: String) -> int:
 	var low = raw.to_lower()
@@ -286,6 +323,16 @@ func _parse_alert_level(raw: String) -> int:
 func _is_truthy_param(raw: String) -> bool:
 	var low = raw.to_lower()
 	return low != "" && low != "null" && low != "0" && low != "false" && low != "no"
+
+func _on_gas_effect(variant: String = "burst"):
+	if !_is_opt("qt_gameplay", "modcharts", true):
+		return
+	var mode = variant.strip_edges().to_lower()
+	if !(mode in ["burst", "burstalt", "burstfast", "burstfaster"]):
+		return
+	for jet in _gas_jets:
+		if jet && jet.has_method("trigger_burst"):
+			jet.trigger_burst(mode)
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():
