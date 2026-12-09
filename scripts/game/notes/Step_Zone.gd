@@ -7,13 +7,15 @@ signal sustain_part_hit(dir, delta)
 signal sustain_part_miss(delta)
 signal overtap
 
-const JUST_PRESSED_TIME = 1 / 60.0
+const JUST_PRESSED_TIME = 0.035
 
 const MAX_DIST_FROM_ZONE_CENTER = 0.15
 #const HITBOX_LOCAL_BOTTOM_RIGHT = Vector3(-0.155, -0.075, -0.2)
-const HITBOX_LOCAL_BOTTOM_RIGHT = Vector3(-0.135, -0.041, -0.136)
-const POS_ADJUSTMENT = Vector3(0, -0.2, 0)
-const SIZE_ADJUSTMENT = Vector3(0, 0.2, 0)
+const HITBOX_LOCAL_BOTTOM_RIGHT = Vector3(-0.145, -0.05, -0.15)
+const POS_ADJUSTMENT = Vector3(0, -0.10, 0)
+const SIZE_ADJUSTMENT = Vector3(0, 0.11, 0)
+const DOWNSTROKE_ARM_VEL = 0.12
+const DOWNSTROKE_HIT_VEL = -0.35
 var HALF_NOTE_DEPTH = 0.0425
 
 # ---------- Level Function References ----------
@@ -66,6 +68,11 @@ onready var lane_tween = get_node_or_null("Lane_Tween")
 # Max of two zones
 var zones_left_hand_in: Array = [-1, -1]
 var zones_right_hand_in: Array = [-1, -1]
+var _prev_left_hand_pos: Vector3 = Vector3.ZERO
+var _prev_right_hand_pos: Vector3 = Vector3.ZERO
+var _has_prev_hand_pos: bool = false
+var _left_downstroke_armed: bool = false
+var _right_downstroke_armed: bool = false
 
 # ---------- Game Processing ----------
 
@@ -291,6 +298,29 @@ func player_process(delta):
 		player_note_process(delta)
 
 func player_zone_process(delta):
+	var cur_left_pos = Player.left_hand.global_transform.origin
+	var cur_right_pos = Player.right_hand.global_transform.origin
+	var left_downstroke_hit = false
+	var right_downstroke_hit = false
+	if _has_prev_hand_pos:
+		var inv_dt = 1.0 / max(delta, 0.001)
+		var left_vel_y = (cur_left_pos.y - _prev_left_hand_pos.y) * inv_dt
+		var right_vel_y = (cur_right_pos.y - _prev_right_hand_pos.y) * inv_dt
+		if left_vel_y >= DOWNSTROKE_ARM_VEL:
+			_left_downstroke_armed = true
+		elif _left_downstroke_armed && left_vel_y <= DOWNSTROKE_HIT_VEL:
+			left_downstroke_hit = true
+			_left_downstroke_armed = false
+		if right_vel_y >= DOWNSTROKE_ARM_VEL:
+			_right_downstroke_armed = true
+		elif _right_downstroke_armed && right_vel_y <= DOWNSTROKE_HIT_VEL:
+			right_downstroke_hit = true
+			_right_downstroke_armed = false
+	else:
+		_has_prev_hand_pos = true
+	_prev_left_hand_pos = cur_left_pos
+	_prev_right_hand_pos = cur_right_pos
+	
 	for dir in Conductor.Directions.size():
 		if lanes[dir].just_pressed_time > 0:
 			lanes[dir].just_pressed_time -= delta
@@ -333,20 +363,23 @@ func player_zone_process(delta):
 		if dir == null:
 			continue
 	
-		var left_hand_within_zone = lanes[dir].hitbox.has_point(Player.left_hand.global_transform.origin)
-		var right_hand_within_zone = lanes[dir].hitbox.has_point(Player.right_hand.global_transform.origin)
+		var left_hand_within_zone = lanes[dir].hitbox.has_point(cur_left_pos)
+		var right_hand_within_zone = lanes[dir].hitbox.has_point(cur_right_pos)
 		
 		if GDScriptX.xor(left_hand_within_zone, right_hand_within_zone):
+			var stroke_triggered = false
 			if left_hand_within_zone:
 				zones_left_hand_in.append(dir)
+				stroke_triggered = left_downstroke_hit
 			else:
 				zones_right_hand_in.append(dir)
+				stroke_triggered = right_downstroke_hit
 			
-			if !lanes[dir].continued_press:
+			if !lanes[dir].continued_press || stroke_triggered:
 #				if lanes[dir].just_pressed_buffer == 0:
 #					emit_signal("overtap")
 #				el
-				if lanes[dir].just_pressed_time == 0:
+				if lanes[dir].just_pressed_time == 0 || stroke_triggered:
 					lanes[dir].just_pressed = true
 					lanes[dir].just_pressed_time = JUST_PRESSED_TIME
 			
@@ -397,8 +430,12 @@ func player_note_process(delta):
 # Player Process Helper Functions
 
 func within_safe_zone(strum_time, sustain_length = 0):
-	return Conductor.song_position >= strum_time - Conductor.SAFE_ZONE * 0.5 && \
+	return Conductor.song_position >= strum_time - Conductor.SAFE_ZONE * 0.75 && \
 		   Conductor.song_position <= strum_time + sustain_length + Conductor.SAFE_ZONE
+
+func within_hurt_zone(strum_time):
+	return Conductor.song_position >= strum_time - Conductor.SAFE_ZONE * 0.3 && \
+		   Conductor.song_position <= strum_time + Conductor.SAFE_ZONE * 0.35
 
 func player_regular_note_check(note):
 	if note.deletion_timer == null:
@@ -413,7 +450,10 @@ func player_regular_note_check(note):
 				note.deletion_timer = float(_get_scroll_time() / Conductor.get_actual_scroll_speed())
 			return
 		
-		if within_safe_zone(note.strum_time) && lanes[note.direction].just_pressed:
+		var in_hit_window = within_hurt_zone(note.strum_time) if is_hurt else within_safe_zone(note.strum_time)
+		if in_hit_window && lanes[note.direction].just_pressed:
+			lanes[note.direction].just_pressed = false
+			lanes[note.direction].just_pressed_time = 0
 			if is_hurt:
 				if hurt_hit_callback:
 					hurt_hit_callback.call_func(note.direction)
@@ -423,7 +463,7 @@ func player_regular_note_check(note):
 				note_good_hit_callback.call_func(note.direction, abs(note.strum_time - Conductor.song_position), lanes[note.direction].judgement_origin)
 			note.deletion_timer = 0.0
 		
-		elif Conductor.song_position >= note.strum_time + Conductor.SAFE_ZONE:
+		elif Conductor.song_position >= note.strum_time + (Conductor.SAFE_ZONE * 0.35 if is_hurt else Conductor.SAFE_ZONE):
 			if !is_hurt:
 				note_miss_callback.call_func()
 			note.deletion_timer = float(_get_scroll_time() / Conductor.get_actual_scroll_speed()) # These should always be floats but it can't hurt to be sure
@@ -448,6 +488,8 @@ func player_sustained_note_check(note, delta):
 		# First, we check whether or not we hit the note part of the sustained note...
 		if "note_model" in note:
 			if within_safe_zone(note.strum_time) && lanes[note.direction].just_pressed:
+				lanes[note.direction].just_pressed = false
+				lanes[note.direction].just_pressed_time = 0
 				note_good_hit_callback.call_func(note.direction, abs(note.strum_time - Conductor.song_position), lanes[note.direction].judgement_origin)
 	#			emit_signal("good_hit", note.direction, abs(note.strum_time - Conductor.song_position), lanes[note.direction].judgement_origin)
 				

@@ -634,11 +634,11 @@ func on_note_good_hit(dir, note_diff, global_origin):
 		score_increment = 50
 		rating = ratings.shit
 		
-	elif note_diff > Conductor.SAFE_ZONE * 0.75:
+	elif note_diff > Conductor.SAFE_ZONE * 0.78:
 		score_increment = 100
 		rating = ratings.bad
 		
-	elif note_diff > Conductor.SAFE_ZONE * 0.2:
+	elif note_diff > Conductor.SAFE_ZONE * 0.45:
 		score_increment = 200
 		rating = ratings.good
 		
