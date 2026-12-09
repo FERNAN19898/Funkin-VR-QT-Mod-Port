@@ -48,6 +48,13 @@ onready var miss_sound_player = get_node_or_null("Miss_Sound_Player")
 
 var particles = []
 
+var _hurt_note_templates: Array = []
+var _hurt_material_cache: Dictionary = {}
+var _note_pools: Array = [[], [], [], []]
+var _hurt_note_pools: Array = [[], [], [], []]
+var _sustain_pools: Array = [[], [], [], []]
+var _cached_botplay: bool = false
+
 # Format in non-inverted order: PRA(strum_time, num_of_notes, dir, sustain_length, (dir, sustain_length, ...), ...)
 var notes: PoolRealArray
 var notes_in_play = []
@@ -67,11 +74,51 @@ func _ready():
 
 func on_ready():
 	adapt_to_video_driver()
+	_init_note_pools()
 	
 	if must_press:
 		player_setup()
 	else:
 		opponent_setup()
+
+func _exit_tree():
+	_free_pooled_nodes(_note_pools)
+	_free_pooled_nodes(_hurt_note_pools)
+	_free_pooled_nodes(_sustain_pools)
+	for tmpl in _hurt_note_templates:
+		if is_instance_valid(tmpl):
+			tmpl.free()
+	_hurt_note_templates.clear()
+	_hurt_material_cache.clear()
+
+func _free_pooled_nodes(pools: Array):
+	for pool in pools:
+		for node in pool:
+			if is_instance_valid(node) && !node.is_inside_tree():
+				node.free()
+		pool.clear()
+
+func _init_note_pools():
+	_hurt_note_templates = []
+	_hurt_material_cache.clear()
+	for dir in range(4):
+		var hurt_tmpl = note_models[dir].duplicate()
+		hurt_tmpl.visible = false
+		_apply_hurt_note_colors(hurt_tmpl)
+		_hurt_note_templates.append(hurt_tmpl)
+		
+		for _i in range(10):
+			var n = note_models[dir].duplicate()
+			n.visible = false
+			_note_pools[dir].append(n)
+		for _i in range(6):
+			var hn = hurt_tmpl.duplicate()
+			hn.visible = false
+			_hurt_note_pools[dir].append(hn)
+		for _i in range(4):
+			var s = sustain_parts[dir].duplicate()
+			s.visible = false
+			_sustain_pools[dir].append(s)
 
 func player_setup():
 	if !test_step_zone:
@@ -143,6 +190,7 @@ func opponent_setup():
 	opponent_hit_callback = funcref(get_parent(), "on_opponent_hit")
 
 func update(delta):
+	_cached_botplay = Settings.has_setting("qt_gameplay", "botplay") && Settings.get_setting("qt_gameplay", "botplay")
 	if !notes.empty():
 		note_spawn_process()
 	
@@ -154,8 +202,16 @@ func update(delta):
 	else:
 		opponent_process()
 
+func _get_scroll_distance() -> float:
+	return Settings.PLAYER_SCROLL_DISTANCE if must_press else Settings.SCROLL_DISTANCE
+
+func _get_scroll_time() -> float:
+	return Settings.PLAYER_SCROLL_TIME if must_press else Settings.SCROLL_TIME
+
 func note_spawn_process():
-	if Conductor.song_position >= notes[len(notes) - 1] - Settings.SCROLL_TIME / Conductor.scroll_speed:
+	var speed = Conductor.get_actual_scroll_speed()
+	var spawn_lead = _get_scroll_time() / speed
+	while !notes.empty() && Conductor.song_position >= notes[len(notes) - 1] - spawn_lead:
 		var strum_time = notes[len(notes) - 1]
 		notes.remove(len(notes) - 1)
 		
@@ -176,10 +232,12 @@ func note_spawn_process():
 
 func note_movement_process(delta):
 	var idxs_to_delete = PoolIntArray()
+	var speed = Conductor.get_actual_scroll_speed()
+	var scroll_dist = _get_scroll_distance()
+	var scroll_delta = scroll_dist / _get_scroll_time() * speed * delta
 	
 	for idx in len(notes_in_play):
 		var note = notes_in_play[idx]
-		var scroll_delta = Settings.SCROLL_DISTANCE / Settings.SCROLL_TIME * Conductor.scroll_speed * delta
 		
 		# Make the note move
 		if must_press:
@@ -196,24 +254,25 @@ func note_movement_process(delta):
 				note.sustain_part.translation.y += scroll_delta
 		
 		# Check if it needs to be shown
-		if "note_model" in note && !note.note_model.visible:
-			var visible_check = note.note_model.translation.z <= Settings.SCROLL_DISTANCE if must_press else note.note_model.translation.y >= -Settings.SCROLL_DISTANCE
+		if "note_model" in note && !note.get("shown", false):
+			var visible_check = note.note_model.translation.z <= scroll_dist if must_press else note.note_model.translation.y >= -scroll_dist
 			
 			if visible_check:
-				note.note_model.visible = true
+				note.shown = true
+				if !note.get("is_invisible", false):
+					note.note_model.visible = true
+					particles[note.direction].restart()
 				
 				if "sustain_part" in note:
 					note.sustain_part.visible = true
-				
-				particles[note.direction].restart()
 		
 		# Check if we need to delete it
 		if note.deletion_timer is float:
 			if note.deletion_timer <= 0:
 				if "note_model" in note:
-					note.note_model.queue_free()
+					_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
 				if "sustain_part" in note:
-					note.sustain_part.queue_free()
+					_release_sustain_part(note.direction, note.sustain_part)
 				
 				idxs_to_delete.append(idx)
 			else:
@@ -344,14 +403,14 @@ func within_safe_zone(strum_time, sustain_length = 0):
 func player_regular_note_check(note):
 	if note.deletion_timer == null:
 		var is_hurt = note.get("is_hurt", false)
-		var is_botplay = Settings.has_setting("qt_gameplay", "botplay") && Settings.get_setting("qt_gameplay", "botplay")
+		var is_botplay = _cached_botplay
 		
 		if is_botplay:
 			if !is_hurt && Conductor.song_position >= note.strum_time:
 				note_good_hit_callback.call_func(note.direction, 0.0, lanes[note.direction].judgement_origin)
 				note.deletion_timer = 0.0
 			elif is_hurt && Conductor.song_position >= note.strum_time + Conductor.SAFE_ZONE:
-				note.deletion_timer = float(Settings.SCROLL_TIME / Conductor.scroll_speed)
+				note.deletion_timer = float(_get_scroll_time() / Conductor.get_actual_scroll_speed())
 			return
 		
 		if within_safe_zone(note.strum_time) && lanes[note.direction].just_pressed:
@@ -367,16 +426,16 @@ func player_regular_note_check(note):
 		elif Conductor.song_position >= note.strum_time + Conductor.SAFE_ZONE:
 			if !is_hurt:
 				note_miss_callback.call_func()
-			note.deletion_timer = float(Settings.SCROLL_TIME / Conductor.scroll_speed) # These should always be floats but it can't hurt to be sure
+			note.deletion_timer = float(_get_scroll_time() / Conductor.get_actual_scroll_speed()) # These should always be floats but it can't hurt to be sure
 
 func player_sustained_note_check(note, delta):
 	if note.deletion_timer == null:
-		var is_botplay = Settings.has_setting("qt_gameplay", "botplay") && Settings.get_setting("qt_gameplay", "botplay")
+		var is_botplay = _cached_botplay
 		if is_botplay:
 			if "note_model" in note:
 				if Conductor.song_position >= note.strum_time:
 					note_good_hit_callback.call_func(note.direction, 0.0, lanes[note.direction].judgement_origin)
-					note.note_model.queue_free()
+					_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
 					note.erase("note_model")
 			else:
 				sustain_hit_callback.call_func(note.direction, delta)
@@ -392,7 +451,7 @@ func player_sustained_note_check(note, delta):
 				note_good_hit_callback.call_func(note.direction, abs(note.strum_time - Conductor.song_position), lanes[note.direction].judgement_origin)
 	#			emit_signal("good_hit", note.direction, abs(note.strum_time - Conductor.song_position), lanes[note.direction].judgement_origin)
 				
-				note.note_model.queue_free()
+				_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
 				note.erase("note_model")
 			
 	#		elif !within_safe_zone(note.strum_time) && Conductor.song_position >= note.strum_time + Conductor.SAFE_ZONE:
@@ -400,7 +459,7 @@ func player_sustained_note_check(note, delta):
 				note_miss_callback.call_func()
 	#			emit_signal("miss")
 				
-				note.note_model.queue_free()
+				_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
 				note.erase("note_model")
 		
 		# ...then we check to see if we hit the sustain part of the sustained note
@@ -423,7 +482,7 @@ func player_sustained_note_check(note, delta):
 			elif Conductor.song_position >= note.strum_time + note.sustain_length + Conductor.SAFE_ZONE:
 				sustain_miss_callback.call_func(delta)
 	#			emit_signal("sustain_part_miss", delta)
-				note.deletion_timer = float(Settings.SCROLL_TIME / Conductor.scroll_speed)
+				note.deletion_timer = float(_get_scroll_time() / Conductor.get_actual_scroll_speed())
 
 func opponent_process():
 	for note in notes_in_play:
@@ -436,7 +495,7 @@ func opponent_process():
 					opponent_hit_callback.call_func(note.direction, note.sustain_length, note.get("no_anim", false))
 #				emit_signal("opponent_hit", note.direction, note.sustain_length)
 				
-				note.note_model.queue_free()
+				_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
 				note.erase("note_model")
 		
 		if Conductor.song_position >= note.strum_time + note.sustain_length:
@@ -514,19 +573,56 @@ func generate_notes(chart):
 	notes.invert()
 	set_process(true)
 
+func _acquire_note_model(dir: int, is_hurt: bool) -> Spatial:
+	var pool: Array = _hurt_note_pools[dir] if is_hurt else _note_pools[dir]
+	var node: Spatial
+	if !pool.empty():
+		node = pool.pop_back()
+	else:
+		node = _hurt_note_templates[dir].duplicate() if is_hurt else note_models[dir].duplicate()
+	node.visible = false
+	return node
+
+func _release_note_model(dir: int, is_hurt: bool, node: Spatial):
+	if !is_instance_valid(node):
+		return
+	node.visible = false
+	if node.get_parent() == physical_note_list:
+		physical_note_list.remove_child(node)
+	var pool: Array = _hurt_note_pools[dir] if is_hurt else _note_pools[dir]
+	pool.append(node)
+
+func _acquire_sustain_part(dir: int) -> Spatial:
+	var pool: Array = _sustain_pools[dir]
+	var node: Spatial
+	if !pool.empty():
+		node = pool.pop_back()
+	else:
+		node = sustain_parts[dir].duplicate()
+	node.visible = false
+	return node
+
+func _release_sustain_part(dir: int, node: Spatial):
+	if !is_instance_valid(node):
+		return
+	node.visible = false
+	if node.get_parent() == physical_note_list:
+		physical_note_list.remove_child(node)
+	_sustain_pools[dir].append(node)
+
 func spawn_note(dir, strum_time_, sustain_length_ = 0, note_type = 0):
 	var is_hurt = (note_type == 1 || note_type == 3)
 	var no_anim = (note_type == 2)
 	var is_invisible = (note_type == 3)
 	
-	# Duplicate the note model templates and calculate the sustain part's length if needed
-	var new_note_model = note_models[dir].duplicate()
-	if is_hurt:
-		_apply_hurt_note_colors(new_note_model)
-	if is_invisible:
-		new_note_model.visible = false
-	var new_sustain_part = sustain_parts[dir].duplicate() if (sustain_length_ > 0 && !is_hurt) else null
-	var original_sustain_part_length = sustain_length_ * Settings.SCROLL_DISTANCE / Settings.SCROLL_TIME * pow(Conductor.scroll_speed, 2) if (sustain_length_ > 0 && !is_hurt) else 0
+	var speed = Conductor.get_actual_scroll_speed()
+	var scroll_vel = (_get_scroll_distance() / _get_scroll_time()) * speed
+	var start_dist = (strum_time_ - Conductor.song_position) * scroll_vel
+	
+	# Reuse pooled note models and sustain parts to avoid per-note allocations
+	var new_note_model = _acquire_note_model(dir, is_hurt)
+	var new_sustain_part = _acquire_sustain_part(dir) if (sustain_length_ > 0 && !is_hurt) else null
+	var original_sustain_part_length = sustain_length_ * scroll_vel if (sustain_length_ > 0 && !is_hurt) else 0
 	
 	# Find the lane it's supposed to be in
 	var spawn_lane
@@ -545,9 +641,9 @@ func spawn_note(dir, strum_time_, sustain_length_ = 0, note_type = 0):
 	new_note_model.global_transform.origin = spawn_lane.global_transform.origin
 	
 	if must_press:
-		new_note_model.translation.z = Settings.SCROLL_DISTANCE * Conductor.scroll_speed
+		new_note_model.translation.z = start_dist
 	else:
-		new_note_model.translation.y = -Settings.SCROLL_DISTANCE * Conductor.scroll_speed
+		new_note_model.translation.y = -start_dist
 	
 	if sustain_length_ > 0 && !is_hurt:
 		physical_note_list.add_child(new_sustain_part)
@@ -565,6 +661,8 @@ func spawn_note(dir, strum_time_, sustain_length_ = 0, note_type = 0):
 		sustain_length = sustain_length_,
 		is_hurt = is_hurt,
 		no_anim = no_anim,
+		is_invisible = is_invisible,
+		shown = false,
 		note_model = new_note_model,
 		deletion_timer = null
 	}
@@ -574,19 +672,23 @@ func spawn_note(dir, strum_time_, sustain_length_ = 0, note_type = 0):
 	
 	notes_in_play.append(note_data)
 
+func _get_cached_hurt_material(orig_mat: ShaderMaterial) -> ShaderMaterial:
+	if _hurt_material_cache.has(orig_mat):
+		return _hurt_material_cache[orig_mat]
+	var hurt_mat = orig_mat.duplicate()
+	_set_hurt_shader_params(hurt_mat)
+	_hurt_material_cache[orig_mat] = hurt_mat
+	return hurt_mat
+
 func _apply_hurt_note_colors(node):
 	if node is MeshInstance:
 		if node.material_override is ShaderMaterial:
-			var hurt_mat = node.material_override.duplicate()
-			_set_hurt_shader_params(hurt_mat)
-			node.material_override = hurt_mat
+			node.material_override = _get_cached_hurt_material(node.material_override)
 		elif node.mesh:
 			for i in range(node.mesh.get_surface_count()):
 				var mat = node.get_active_material(i)
 				if mat is ShaderMaterial:
-					var hurt_mat = mat.duplicate()
-					_set_hurt_shader_params(hurt_mat)
-					node.set_surface_material(i, hurt_mat)
+					node.set_surface_material(i, _get_cached_hurt_material(mat))
 	for child in node.get_children():
 		_apply_hurt_note_colors(child)
 
@@ -597,6 +699,12 @@ func _set_hurt_shader_params(hurt_mat: ShaderMaterial):
 	hurt_mat.set_shader_param("outer_color", Color(1.0, 0.05, 0.05, 1.0))
 
 func clear_notes():
+	for note in notes_in_play:
+		if "note_model" in note:
+			_release_note_model(note.direction, note.get("is_hurt", false), note.note_model)
+		if "sustain_part" in note:
+			_release_sustain_part(note.direction, note.sustain_part)
+	
 	for obj in physical_note_list.get_children():
 		obj.queue_free()
 	

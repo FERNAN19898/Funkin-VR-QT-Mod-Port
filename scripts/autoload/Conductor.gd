@@ -104,9 +104,7 @@ func play_song_with_countdown(song, bpm_, vocals_ = null, scroll_speed_ = 1):
 	
 	counting_down = false
 	set_process(false)
-	# TODO: fucking scroll speed brokey
-#	play_song(song, bpm_, vocals_, scroll_speed_)
-	play_song(song, bpm_, vocals_)
+	play_song(song, bpm_, vocals_, scroll_speed_)
 
 func stop_song():
 	stop()
