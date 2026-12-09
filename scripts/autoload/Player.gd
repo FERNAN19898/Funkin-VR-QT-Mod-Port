@@ -105,7 +105,7 @@ var ovr_mobile_init_config
 var ovr_mobile_performance
 var ovr_mobile_runtime_config_performed = false
 
-const DEBUG = true
+const DEBUG = 0
 
 func _ready():
 	if DEBUG:
@@ -134,15 +134,21 @@ func _ready():
 	right_hand_model.scale /= 2
 	right_hand_model.get_node("AnimationPlayer").play("Point_Mic")
 	
+	var pointer_pitch = 25.0
+	var pointer_converge = 7.0
 	if OS.get_name() == "Android":
 		left_hand_model.rotate_x(PI / 2)
 		right_hand_model.rotate_x(PI / 2)
 		
 		left_raycast.cast_to = Vector3(0, 0, -10)
 		right_raycast.cast_to = Vector3(0, 0, -10)
-	
-	left_raycast.rotation_degrees = Vector3(-35, -5, 0)
-	right_raycast.rotation_degrees = Vector3(-35, 5, 0)
+		
+		left_raycast.rotation_degrees = Vector3(pointer_pitch, -pointer_converge, 0)
+		right_raycast.rotation_degrees = Vector3(pointer_pitch, pointer_converge, 0)
+	else:
+		# PCVR (OpenVR): el raycast apunta en -Y, asi que converger hacia +-X usa el eje Z
+		left_raycast.rotation_degrees = Vector3(pointer_pitch, 0, pointer_converge)
+		right_raycast.rotation_degrees = Vector3(pointer_pitch, 0, -pointer_converge)
 	
 	_left_laser = _create_laser_mesh(left_raycast)
 	_right_laser = _create_laser_mesh(right_raycast)
