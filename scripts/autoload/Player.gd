@@ -134,7 +134,7 @@ func _ready():
 	right_hand_model.scale /= 2
 	right_hand_model.get_node("AnimationPlayer").play("Point_Mic")
 	
-	var pointer_pitch = 25.0
+	var pointer_pitch = 50.0
 	var pointer_converge = 7.0
 	if OS.get_name() == "Android":
 		left_hand_model.rotate_x(PI / 2)
