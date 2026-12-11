@@ -30,13 +30,13 @@ const COLOR_PRESETS = {
 
 export(bool) var enabled = true
 export(Color) var light_color = Color(1.0, 0.52, 0.58, 1.0)
-export(float, 0.0, 24.0) var light_energy = 2.6
-export(float, 1.0, 40.0) var spot_range = 16.0
-export(float, 5.0, 85.0) var spot_angle = 38.0
-export(float, 0.0, 16.0) var lens_emission_energy = 2.8
-export(float, 0.0, 2.0) var halo_intensity = 0.42
-export(float, 0.0, 1.0) var beam_intensity = 0.14
-export(float, 1.0, 16.0) var beam_length = 4.2
+export(float, 0.0, 24.0) var light_energy = 1.4
+export(float, 1.0, 40.0) var spot_range = 14.0
+export(float, 5.0, 85.0) var spot_angle = 32.0
+export(float, 0.0, 16.0) var lens_emission_energy = 2.2
+export(float, 0.0, 2.0) var halo_intensity = 0.38
+export(float, 0.0, 1.0) var beam_intensity = 0.09
+export(float, 0.5, 16.0) var beam_length = 2.0
 export(bool) var cast_shadows = false
 export(float, -180.0, 180.0) var head_yaw_offset_deg = 0.0
 export(float, -90.0, 90.0) var head_pitch_offset_deg = 0.0
@@ -59,7 +59,7 @@ var _initial_yaw: float = 0.0
 var _initial_pitch: float = 0.0
 
 var _cur_color: Color = Color.white
-var _cur_energy: float = 2.6
+var _cur_energy: float = 10
 var _cur_yaw_deg: float = 0.0
 var _cur_pitch_deg: float = 0.0
 
@@ -114,13 +114,14 @@ func _setup_lamp_nodes():
 	_spot_light.shadow_enabled = cast_shadows
 	_spot_light.spot_range = spot_range
 	_spot_light.spot_angle = spot_angle
+	_spot_light.spot_attenuation = 1.3
 	_head_node.add_child(_spot_light)
 	
-	# Halo aditivo igual al de las TVs para simular bloom extra alrededor del lente
+	# Halo aditivo igual al de las TVs para simular bloom limpio alrededor del lente
 	_halo_mat = ShaderMaterial.new()
 	_halo_mat.shader = HALO_SHADER
 	var halo_quad = QuadMesh.new()
-	halo_quad.size = Vector2(0.85, 0.85)
+	halo_quad.size = Vector2(1.15, 1.15)
 	halo_quad.material = _halo_mat
 	_lens_halo = MeshInstance.new()
 	_lens_halo.name = "Lens_Halo"
@@ -136,10 +137,10 @@ func _setup_lamp_nodes():
 	_beam_mat.set_shader_param("cone_height", beam_length)
 	var cone = CylinderMesh.new()
 	cone.top_radius = 0.12
-	cone.bottom_radius = max(0.3, tan(deg2rad(spot_angle * 0.65)) * beam_length)
+	cone.bottom_radius = max(0.25, tan(deg2rad(spot_angle * 0.44)) * beam_length)
 	cone.height = beam_length
-	cone.radial_segments = 18
-	cone.rings = 1
+	cone.radial_segments = 20
+	cone.rings = 8
 	cone.material = _beam_mat
 	_beam_mesh = MeshInstance.new()
 	_beam_mesh.name = "Light_Beam"
@@ -321,10 +322,12 @@ func _apply_visuals():
 	
 	if _lens_mat:
 		if is_lit:
-			_lens_mat.albedo_color = _cur_color.linear_interpolate(Color.white, 0.35)
+			_lens_mat.flags_unshaded = true
+			_lens_mat.albedo_color = _cur_color.linear_interpolate(Color.white, 0.55)
 			_lens_mat.emission = _cur_color
 			_lens_mat.emission_energy = lens_emission_energy * clamp(norm_e, 0.0, 2.5)
 		else:
+			_lens_mat.flags_unshaded = false
 			_lens_mat.albedo_color = Color(0.08, 0.08, 0.1, 1.0)
 			_lens_mat.emission = Color.black
 			_lens_mat.emission_energy = 0.0

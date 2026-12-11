@@ -56,7 +56,6 @@ ambient_light_sky_contribution = 0.65
 fog_enabled = true
 fog_color = Color( 0.88, 0.48, 0.46, 1 )
 fog_depth_end = 28.0
-glow_enabled = true
 glow_intensity = 0.65
 glow_strength = 0.85
 glow_blend_mode = 1

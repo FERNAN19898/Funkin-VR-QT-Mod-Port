@@ -340,6 +340,11 @@ func flash_alarm_led(target = "all", peak_intensity: float = 6.0, color = null, 
 		if al && al.has_method("flash_led"):
 			al.flash_led(peak_intensity, color, fade_duration)
 
+func breathe_alarm_led(target = "all", peak_intensity: float = 3.0, color = null, rise_duration: float = 0.44, fall_duration: float = 0.66):
+	for al in _resolve_alarms(target):
+		if al && al.has_method("breathe_led"):
+			al.breathe_led(peak_intensity, color, rise_duration, fall_duration)
+
 func turn_off_alarms(target = "all", duration: float = 0.0):
 	for al in _resolve_alarms(target):
 		if al && al.has_method("turn_off"):
@@ -450,6 +455,7 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 	var alarm_rotate_func = funcref(self, "_on_alarm_rotate_event")
 	var alarm_led_func = funcref(self, "_on_alarm_led_event")
 	var alarm_func = funcref(self, "_on_alarm_event")
+	var alarm_gradient_func = funcref(self, "_on_alarm_gradient_event")
 	
 	for path in paths:
 		var file = File.new()
@@ -556,6 +562,16 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 						alarm_func,
 						[a_target, a_val2]
 					])
+				elif ev_name == "Alarm Gradient":
+					var ag_side = str(ev[1]).strip_edges().to_lower() if (ev.size() > 1 && ev[1] != null) else "all"
+					var ag_raw = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "0.35"
+					var ag_strength = float(ag_raw) if ag_raw.is_valid_float() else 0.35
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						alarm_gradient_func,
+						[ag_side, ag_strength]
+					])
 
 func _parse_alert_level(raw: String) -> int:
 	var low = raw.to_lower()
@@ -650,6 +666,21 @@ func _on_alarm_event(target_raw: String = "all", params_raw: String = "off"):
 		flash_alarm_led(target_raw, peak, col, fade)
 	else:
 		turn_off_alarms(target_raw)
+
+func _on_alarm_gradient_event(side_raw: String = "all", strength: float = 0.35):
+	if !_is_opt("qt_gameplay", "modcharts", true):
+		return
+	var target = side_raw.strip_edges().to_lower()
+	if target in ["both", ""]:
+		target = "all"
+	if strength <= 0.005:
+		turn_off_alarms(target, 0.35)
+		return
+	var peak_energy = clamp(strength * 8.0, 0.35, 6.0)
+	var beat_sec = Conductor.get_seconds_per_beat() if Conductor else 0.32
+	var rise_dur = clamp(beat_sec * 1.4, 0.25, 0.65)
+	var fall_dur = clamp(beat_sec * 2.1, 0.4, 1.0)
+	breathe_alarm_led(target, peak_energy, "red", rise_dur, fall_dur)
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():

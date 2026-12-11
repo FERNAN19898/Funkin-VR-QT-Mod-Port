@@ -5,5 +5,6 @@
 
 [node name="Spotlight" type="Spatial"]
 script = ExtResource( 2 )
+spot_range = 20.0
 
 [node name="Lamp_Model" parent="." instance=ExtResource( 1 )]

@@ -96,13 +96,14 @@ func _setup_alarm_nodes():
 	_reflector_node = _find_node_by_name(model_root, "SM_Alarm_Reflector")
 	if _reflector_node is MeshInstance:
 		var ref_mesh := _reflector_node as MeshInstance
-		for i in range(ref_mesh.get_surface_count()):
+		var surf_count = ref_mesh.mesh.get_surface_count() if ref_mesh.mesh else 0
+		for i in range(surf_count):
 			var mat = ref_mesh.get_active_material(i)
 			if mat is SpatialMaterial && "bulb" in mat.resource_name.to_lower():
 				_bulb_mat = mat.duplicate()
 				_bulb_mat.emission_enabled = true
 				ref_mesh.set_surface_material(i, _bulb_mat)
-		if !_bulb_mat && ref_mesh.get_surface_count() > 1:
+		if !_bulb_mat && surf_count > 1:
 			var fallback_mat = ref_mesh.get_active_material(1)
 			if fallback_mat is SpatialMaterial:
 				_bulb_mat = fallback_mat.duplicate()
@@ -144,7 +145,7 @@ func _setup_alarm_nodes():
 	cone.bottom_radius = max(0.25, tan(deg2rad(spot_angle * 0.55)) * beam_length)
 	cone.height = beam_length
 	cone.radial_segments = 16
-	cone.rings = 1
+	cone.rings = 8
 	cone.material = _beam_mat
 	var dir_y = -cos(tilt_rad)
 	var dir_z = sin(tilt_rad)
@@ -290,12 +291,35 @@ func flash_led(peak_intensity: float = 6.0, color = null, fade_duration: float =
 		alarm_color = parsed
 		_cur_color = parsed
 	if _tween:
-		_tween.stop(self, "_set_led_energy_internal")
+		_tween.stop_all()
+		_tween.remove_all()
 	_cur_led_energy = max(peak_intensity, 0.1)
 	_apply_visuals()
 	if _tween && fade_duration > 0.0:
 		_tween.interpolate_method(self, "_set_led_energy_internal", _cur_led_energy, 0.0, fade_duration, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		_tween.start()
+
+func breathe_led(peak_intensity: float = 3.0, color = null, rise_duration: float = 0.44, fall_duration: float = 0.66):
+	mode = Mode.LED
+	if color != null:
+		var parsed = parse_color(color, _cur_color)
+		alarm_color = parsed
+		_cur_color = parsed
+	var target_peak = max(peak_intensity, 0.05)
+	if _tween:
+		_tween.stop_all()
+		_tween.remove_all()
+		if rise_duration > 0.0:
+			_tween.interpolate_method(self, "_set_led_energy_internal", _cur_led_energy, target_peak, rise_duration, Tween.TRANS_SINE, Tween.EASE_OUT)
+		else:
+			_cur_led_energy = target_peak
+			_apply_visuals()
+		if fall_duration > 0.0:
+			_tween.interpolate_method(self, "_set_led_energy_internal", target_peak, 0.0, fall_duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT, max(rise_duration, 0.0))
+		_tween.start()
+	else:
+		_cur_led_energy = target_peak
+		_apply_visuals()
 
 # ---------- Helpers Internos ----------
 
@@ -331,9 +355,10 @@ func _apply_visuals():
 	
 	if _bulb_mat:
 		if is_on:
+			var min_e = 0.15 if is_rot else 0.0
 			_bulb_mat.albedo_color = _cur_color.linear_interpolate(Color.white, 0.45)
 			_bulb_mat.emission = _cur_color
-			_bulb_mat.emission_energy = bulb_emission_energy * clamp(norm_e, 0.15, 3.0)
+			_bulb_mat.emission_energy = bulb_emission_energy * clamp(norm_e, min_e, 3.0)
 		else:
 			_bulb_mat.albedo_color = Color(0.18, 0.18, 0.2, 1.0)
 			_bulb_mat.emission = Color.black
@@ -341,9 +366,10 @@ func _apply_visuals():
 	
 	if _dome_mat:
 		if is_on:
+			var min_d = 0.15 if is_rot else 0.0
 			_dome_mat.albedo_color = Color(_cur_color.r, _cur_color.g, _cur_color.b, _dome_base_albedo_alpha)
 			_dome_mat.emission = _cur_color
-			_dome_mat.emission_energy = dome_emission_energy * clamp(norm_e, 0.15, 3.0)
+			_dome_mat.emission_energy = dome_emission_energy * clamp(norm_e, min_d, 3.0)
 		else:
 			_dome_mat.albedo_color = Color(_cur_color.r * 0.45, _cur_color.g * 0.45, _cur_color.b * 0.45, _dome_base_albedo_alpha)
 			_dome_mat.emission = Color.black
