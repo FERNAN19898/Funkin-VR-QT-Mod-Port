@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=2]
+[gd_scene load_steps=21 format=2]
 
 [ext_resource path="res://assets/models/stages/qt_week/floor_tex.jpg" type="Texture" id=1]
 [ext_resource path="res://assets/models/stages/qt_week/right_wall_tex.png" type="Texture" id=2]
@@ -12,6 +12,7 @@
 [ext_resource path="res://scripts/game/weeks/Hazard_Sound_Manager.gd" type="Script" id=10]
 [ext_resource path="res://assets/models/stages/qt_week/elements/gas/Gas_Jet.tscn" type="PackedScene" id=11]
 [ext_resource path="res://assets/models/stages/qt_week/elements/spotlight/Spotlight.tscn" type="PackedScene" id=12]
+[ext_resource path="res://assets/models/stages/qt_week/elements/alarm/Alarm.tscn" type="PackedScene" id=13]
 
 [sub_resource type="ORMSpatialMaterial" id=5]
 albedo_color = Color( 0.309804, 0.309804, 0.345098, 1 )
@@ -286,5 +287,13 @@ transform = Transform( 0, 1.8, 0, 0, 0, -1.8, -1.8, 0, 0, 5.65, 6.64, 0.5 )
 
 [node name="Right_4" parent="Spotlights" instance=ExtResource( 12 )]
 transform = Transform( 0, 1.8, 0, 0, 0, -1.8, -1.8, 0, 0, 5.65, 6.64, 3.5 )
+
+[node name="Alarms" type="Spatial" parent="."]
+
+[node name="Alarm_Left" parent="Alarms" instance=ExtResource( 13 )]
+transform = Transform( 2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, -4, 5, -7.75 )
+
+[node name="Alarm_Right" parent="Alarms" instance=ExtResource( 13 )]
+transform = Transform( 2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 4, 5, -7.75 )
 
 [node name="Lights" type="Spatial" parent="."]

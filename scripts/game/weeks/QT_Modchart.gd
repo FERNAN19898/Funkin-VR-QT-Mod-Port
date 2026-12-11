@@ -20,6 +20,10 @@ var _spotlights: Array = []
 var _spotlights_by_name: Dictionary = {}
 var _left_spotlights: Array = []
 var _right_spotlights: Array = []
+var _alarms: Array = []
+var _alarms_by_name: Dictionary = {}
+var _left_alarms: Array = []
+var _right_alarms: Array = []
 
 var _center_tv_alert_active: bool = false
 var _center_tv_resume_timer: float = 0.0
@@ -78,6 +82,23 @@ func init(level: Level):
 			_left_spotlights.append(sp)
 		else:
 			_right_spotlights.append(sp)
+	
+	_alarms = []
+	_alarms_by_name.clear()
+	_left_alarms.clear()
+	_right_alarms.clear()
+	if _stage && _stage.has_node("Alarms"):
+		for child in _stage.get_node("Alarms").get_children():
+			if child.has_method("set_rotating"):
+				_alarms.append(child)
+	else:
+		_alarms = _find_alarms(level)
+	for al in _alarms:
+		_alarms_by_name[al.name.to_lower()] = al
+		if "left" in al.name.to_lower() || al.translation.x < 0.0:
+			_left_alarms.append(al)
+		else:
+			_right_alarms.append(al)
 
 func setup_song(json_name: String, difficulty: String):
 	cleanup()
@@ -135,6 +156,9 @@ func cleanup():
 	for sp in _spotlights:
 		if sp && sp.has_method("reset_state"):
 			sp.reset_state()
+	for al in _alarms:
+		if al && al.has_method("reset_state"):
+			al.reset_state()
 	_shake_timer = 0.0
 	_shake_intensity = 0.0
 	if _stage:
@@ -266,6 +290,61 @@ func aim_spotlight(target, yaw_deg: float, pitch_deg: float, duration: float = 0
 		if sp && sp.has_method("set_head_aim"):
 			sp.set_head_aim(yaw_deg, pitch_deg, duration)
 
+func _resolve_alarms(target) -> Array:
+	if target is Array:
+		var multi = []
+		for item in target:
+			multi += _resolve_alarms(item)
+		return multi
+	if target is int:
+		return [_alarms[target]] if (target >= 0 && target < _alarms.size()) else []
+	
+	var key = str(target).strip_edges().to_lower()
+	if "," in key:
+		var parts = key.split(",", false)
+		var out = []
+		for p in parts:
+			out += _resolve_alarms(p)
+		return out
+	
+	match key:
+		"", "all":
+			return _alarms
+		"left", "l":
+			return _left_alarms
+		"right", "r":
+			return _right_alarms
+		_:
+			if _alarms_by_name.has(key):
+				return [_alarms_by_name[key]]
+			if key.is_valid_integer():
+				var idx = int(key)
+				if idx >= 0 && idx < _alarms.size():
+					return [_alarms[idx]]
+	return []
+
+func set_alarm_rotating(target = "all", direction = 1, speed_deg: float = 360.0, energy: float = -1.0, color = null):
+	for al in _resolve_alarms(target):
+		if al && al.has_method("set_rotating"):
+			al.set_rotating(direction, speed_deg, energy, color)
+
+func set_alarm_led(target = "all", intensity: float = 3.0, color = null, duration: float = 0.0):
+	for al in _resolve_alarms(target):
+		if al && al.has_method("set_led"):
+			al.set_led(intensity, color, duration)
+
+func flash_alarm_led(target = "all", peak_intensity: float = 6.0, color = null, fade_duration: float = 0.35):
+	if !is_flashing_enabled():
+		return
+	for al in _resolve_alarms(target):
+		if al && al.has_method("flash_led"):
+			al.flash_led(peak_intensity, color, fade_duration)
+
+func turn_off_alarms(target = "all", duration: float = 0.0):
+	for al in _resolve_alarms(target):
+		if al && al.has_method("turn_off"):
+			al.turn_off(duration)
+
 func set_hud_visible(is_visible: bool):
 	if !_is_opt("qt_gameplay", "modcharts", true) && !is_visible:
 		return
@@ -344,6 +423,14 @@ func _find_spotlights(node: Node) -> Array:
 		result += _find_spotlights(child)
 	return result
 
+func _find_alarms(node: Node) -> Array:
+	var result = []
+	if node != _level && node.has_method("set_rotating"):
+		result.append(node)
+	for child in node.get_children():
+		result += _find_alarms(child)
+	return result
+
 func _load_json_tv_events(json_name: String, difficulty: String):
 	var chart_path = "res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
 	if json_name == "termination" && is_classic_mode():
@@ -360,6 +447,9 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 	var spotlight_func = funcref(self, "_on_spotlight_event")
 	var spotlight_flash_func = funcref(self, "_on_spotlight_flash_event")
 	var spotlight_aim_func = funcref(self, "_on_spotlight_aim_event")
+	var alarm_rotate_func = funcref(self, "_on_alarm_rotate_event")
+	var alarm_led_func = funcref(self, "_on_alarm_led_event")
+	var alarm_func = funcref(self, "_on_alarm_event")
 	
 	for path in paths:
 		var file = File.new()
@@ -439,6 +529,33 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 						spotlight_aim_func,
 						[sa_target, sa_val2]
 					])
+				elif ev_name in ["Alarm Rotate", "Alarm Rotating"]:
+					var ar_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var ar_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "1,360"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						alarm_rotate_func,
+						[ar_target, ar_val2]
+					])
+				elif ev_name in ["Alarm LED", "Alarm Led"]:
+					var al_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var al_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "3"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						alarm_led_func,
+						[al_target, al_val2]
+					])
+				elif ev_name == "Alarm":
+					var a_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var a_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "off"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						alarm_func,
+						[a_target, a_val2]
+					])
 
 func _parse_alert_level(raw: String) -> int:
 	var low = raw.to_lower()
@@ -491,6 +608,48 @@ func _on_spotlight_aim_event(target_raw: String = "all", params_raw: String = "0
 	var pitch = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else 0.0
 	var duration = float(parts[2]) if (parts.size() > 2 && parts[2].strip_edges().is_valid_float()) else 0.25
 	aim_spotlight(target_raw, yaw, pitch, duration)
+
+func _on_alarm_rotate_event(target_raw: String = "all", params_raw: String = "1,360"):
+	var low = params_raw.strip_edges().to_lower()
+	if low in ["off", "stop", "none", "0"]:
+		turn_off_alarms(target_raw)
+		return
+	var parts = params_raw.split(",", false)
+	var dir = parts[0].strip_edges() if parts.size() > 0 else "1"
+	var speed = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else 360.0
+	var energy = float(parts[2]) if (parts.size() > 2 && parts[2].strip_edges().is_valid_float()) else -1.0
+	var col = parts[3].strip_edges() if parts.size() > 3 else null
+	set_alarm_rotating(target_raw, dir, speed, energy, col)
+
+func _on_alarm_led_event(target_raw: String = "all", params_raw: String = "3"):
+	var low = params_raw.strip_edges().to_lower()
+	if low in ["off", "stop", "none"]:
+		turn_off_alarms(target_raw)
+		return
+	var parts = params_raw.split(",", false)
+	var intensity = float(parts[0]) if (parts.size() > 0 && parts[0].strip_edges().is_valid_float()) else 3.0
+	var col = parts[1].strip_edges() if parts.size() > 1 else null
+	var duration = float(parts[2]) if (parts.size() > 2 && parts[2].strip_edges().is_valid_float()) else 0.0
+	set_alarm_led(target_raw, intensity, col, duration)
+
+func _on_alarm_event(target_raw: String = "all", params_raw: String = "off"):
+	var parts = params_raw.split(",", false)
+	var mode_str = parts[0].strip_edges().to_lower() if parts.size() > 0 else "off"
+	var rest = PoolStringArray()
+	for i in range(1, parts.size()):
+		rest.append(parts[i])
+	var joined = rest.join(",")
+	if mode_str in ["rotate", "rotating", "spin"]:
+		_on_alarm_rotate_event(target_raw, joined if joined != "" else "1,360")
+	elif mode_str == "led":
+		_on_alarm_led_event(target_raw, joined if joined != "" else "3")
+	elif mode_str == "flash":
+		var peak = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else 6.0
+		var col = parts[2].strip_edges() if parts.size() > 2 else null
+		var fade = float(parts[3]) if (parts.size() > 3 && parts[3].strip_edges().is_valid_float()) else 0.35
+		flash_alarm_led(target_raw, peak, col, fade)
+	else:
+		turn_off_alarms(target_raw)
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():
