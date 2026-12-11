@@ -16,6 +16,10 @@ var _tvs_by_name: Dictionary = {}
 var _center_tv = null
 var _alert_sound_manager = null
 var _gas_jets: Array = []
+var _spotlights: Array = []
+var _spotlights_by_name: Dictionary = {}
+var _left_spotlights: Array = []
+var _right_spotlights: Array = []
 
 var _center_tv_alert_active: bool = false
 var _center_tv_resume_timer: float = 0.0
@@ -57,6 +61,23 @@ func init(level: Level):
 				_gas_jets.append(child)
 	else:
 		_gas_jets = _find_gas_jets(level)
+	
+	_spotlights = []
+	_spotlights_by_name.clear()
+	_left_spotlights.clear()
+	_right_spotlights.clear()
+	if _stage && _stage.has_node("Spotlights"):
+		for child in _stage.get_node("Spotlights").get_children():
+			if child.has_method("set_light"):
+				_spotlights.append(child)
+	else:
+		_spotlights = _find_spotlights(level)
+	for sp in _spotlights:
+		_spotlights_by_name[sp.name.to_lower()] = sp
+		if sp.name.to_lower().begins_with("left") || sp.translation.x < 0.0:
+			_left_spotlights.append(sp)
+		else:
+			_right_spotlights.append(sp)
 
 func setup_song(json_name: String, difficulty: String):
 	cleanup()
@@ -111,6 +132,9 @@ func cleanup():
 	for jet in _gas_jets:
 		if jet && jet.has_method("stop_burst"):
 			jet.stop_burst()
+	for sp in _spotlights:
+		if sp && sp.has_method("reset_state"):
+			sp.reset_state()
 	_shake_timer = 0.0
 	_shake_intensity = 0.0
 	if _stage:
@@ -169,6 +193,78 @@ func set_tv(tv_name: String, anim_name: String):
 func set_tv_idx(idx: int, anim_name: String):
 	if idx >= 0 && idx < _tv_nodes.size():
 		_apply_tv_anim(_tv_nodes[idx], anim_name)
+
+func _resolve_spotlights(target) -> Array:
+	if target is Array:
+		var multi = []
+		for item in target:
+			multi += _resolve_spotlights(item)
+		return multi
+	if target is int:
+		return [_spotlights[target]] if (target >= 0 && target < _spotlights.size()) else []
+	
+	var key = str(target).strip_edges().to_lower()
+	if "," in key:
+		var parts = key.split(",", false)
+		var out = []
+		for p in parts:
+			out += _resolve_spotlights(p)
+		return out
+	
+	match key:
+		"", "all":
+			return _spotlights
+		"left", "l":
+			return _left_spotlights
+		"right", "r":
+			return _right_spotlights
+		"odd":
+			var odds = []
+			for i in range(_spotlights.size()):
+				if i % 2 == 1:
+					odds.append(_spotlights[i])
+			return odds
+		"even":
+			var evens = []
+			for i in range(_spotlights.size()):
+				if i % 2 == 0:
+					evens.append(_spotlights[i])
+			return evens
+		_:
+			if _spotlights_by_name.has(key):
+				return [_spotlights_by_name[key]]
+			if key.is_valid_integer():
+				var idx = int(key)
+				if idx >= 0 && idx < _spotlights.size():
+					return [_spotlights[idx]]
+	return []
+
+func set_spotlight(target, color, energy: float = -1.0, duration: float = 0.0):
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("set_light"):
+			sp.set_light(color, energy, duration)
+
+func set_all_spotlights(color, energy: float = -1.0, duration: float = 0.0):
+	set_spotlight("all", color, energy, duration)
+
+func flash_spotlight(target = "all", color = null, fade_duration: float = 0.35):
+	if !is_flashing_enabled():
+		return
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("flash"):
+			sp.flash(color, 2.2, fade_duration)
+
+func pulse_spotlight(target = "all", color = null, duration: float = 0.3):
+	if !is_flashing_enabled():
+		return
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("pulse"):
+			sp.pulse(color, duration)
+
+func aim_spotlight(target, yaw_deg: float, pitch_deg: float, duration: float = 0.0):
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("set_head_aim"):
+			sp.set_head_aim(yaw_deg, pitch_deg, duration)
 
 func set_hud_visible(is_visible: bool):
 	if !_is_opt("qt_gameplay", "modcharts", true) && !is_visible:
@@ -240,6 +336,14 @@ func _find_gas_jets(node: Node) -> Array:
 		result += _find_gas_jets(child)
 	return result
 
+func _find_spotlights(node: Node) -> Array:
+	var result = []
+	if node != _level && node.has_method("set_light"):
+		result.append(node)
+	for child in node.get_children():
+		result += _find_spotlights(child)
+	return result
+
 func _load_json_tv_events(json_name: String, difficulty: String):
 	var chart_path = "res://assets/data/qt/" + json_name + "/" + json_name + difficulty + ".json"
 	if json_name == "termination" && is_classic_mode():
@@ -253,6 +357,9 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 	var prepare_func = funcref(self, "_on_saw_prepare")
 	var alert_func = funcref(self, "_on_saw_alert")
 	var gas_func = funcref(self, "_on_gas_effect")
+	var spotlight_func = funcref(self, "_on_spotlight_event")
+	var spotlight_flash_func = funcref(self, "_on_spotlight_flash_event")
+	var spotlight_aim_func = funcref(self, "_on_spotlight_aim_event")
 	
 	for path in paths:
 		var file = File.new()
@@ -305,6 +412,33 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 						gas_func,
 						[gas_anim]
 					])
+				elif ev_name in ["Spotlight", "Stage Light", "Spotlights"]:
+					var sp_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var sp_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "white"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						spotlight_func,
+						[sp_target, sp_val2]
+					])
+				elif ev_name == "Spotlight Flash":
+					var sf_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var sf_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else ""
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						spotlight_flash_func,
+						[sf_target, sf_val2]
+					])
+				elif ev_name == "Spotlight Aim":
+					var sa_target = str(ev[1]).strip_edges() if (ev.size() > 1 && ev[1] != null) else "all"
+					var sa_val2 = str(ev[2]).strip_edges() if (ev.size() > 2 && ev[2] != null) else "0,0"
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						spotlight_aim_func,
+						[sa_target, sa_val2]
+					])
 
 func _parse_alert_level(raw: String) -> int:
 	var low = raw.to_lower()
@@ -333,6 +467,30 @@ func _on_gas_effect(variant: String = "burst"):
 	for jet in _gas_jets:
 		if jet && jet.has_method("trigger_burst"):
 			jet.trigger_burst(mode)
+
+func _on_spotlight_event(target_raw: String = "all", params_raw: String = "white"):
+	var parts = params_raw.split(",", false)
+	var color_str = parts[0].strip_edges() if parts.size() > 0 else "white"
+	var energy = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else -1.0
+	var duration = float(parts[2]) if (parts.size() > 2 && parts[2].strip_edges().is_valid_float()) else 0.0
+	# Si solo pasan 2 valores y el primero es "off", el segundo es duración
+	if color_str.to_lower() in ["off", "black", "none"] && parts.size() == 2 && parts[1].strip_edges().is_valid_float():
+		duration = float(parts[1])
+		energy = 0.0
+	set_spotlight(target_raw, color_str, energy, duration)
+
+func _on_spotlight_flash_event(target_raw: String = "all", params_raw: String = ""):
+	var parts = params_raw.split(",", false)
+	var col = parts[0].strip_edges() if (parts.size() > 0 && parts[0].strip_edges() != "") else null
+	var duration = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else 0.35
+	flash_spotlight(target_raw, col, duration)
+
+func _on_spotlight_aim_event(target_raw: String = "all", params_raw: String = "0,0"):
+	var parts = params_raw.split(",", false)
+	var yaw = float(parts[0]) if (parts.size() > 0 && parts[0].strip_edges().is_valid_float()) else 0.0
+	var pitch = float(parts[1]) if (parts.size() > 1 && parts[1].strip_edges().is_valid_float()) else 0.0
+	var duration = float(parts[2]) if (parts.size() > 2 && parts[2].strip_edges().is_valid_float()) else 0.25
+	aim_spotlight(target_raw, yaw, pitch, duration)
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():
