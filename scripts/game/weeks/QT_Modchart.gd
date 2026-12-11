@@ -29,6 +29,10 @@ var _center_tv_alert_active: bool = false
 var _center_tv_resume_timer: float = 0.0
 var _center_tv_desired_anim: String = "tv_static"
 
+var _intro_alarm_timer: float = 0.0
+var _intro_alarm_dir: int = 1
+var _last_intro_event_time: float = -1.0
+
 var _shake_timer: float = 0.0
 var _shake_intensity: float = 0.0
 
@@ -127,6 +131,12 @@ func update(delta: float):
 			if !_center_tv_alert_active && _center_tv:
 				_apply_tv_anim(_center_tv, _center_tv_desired_anim, true)
 	
+	if _intro_alarm_timer > 0.0:
+		_intro_alarm_timer -= delta
+		if _intro_alarm_timer <= 0.0:
+			_intro_alarm_timer = 0.0
+			turn_off_alarms("all")
+	
 	if _shake_timer > 0.0 && _stage:
 		_shake_timer -= delta
 		if _shake_timer <= 0.0:
@@ -143,6 +153,9 @@ func cleanup():
 	_center_tv_alert_active = false
 	_center_tv_resume_timer = 0.0
 	_center_tv_desired_anim = "tv_static"
+	_intro_alarm_timer = 0.0
+	_intro_alarm_dir = 1
+	_last_intro_event_time = -1.0
 	if _alert_sound_manager:
 		if _alert_sound_manager.has_method("stop_alert"):
 			_alert_sound_manager.stop_alert()
@@ -456,6 +469,7 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 	var alarm_led_func = funcref(self, "_on_alarm_led_event")
 	var alarm_func = funcref(self, "_on_alarm_event")
 	var alarm_gradient_func = funcref(self, "_on_alarm_gradient_event")
+	var term_intro_func = funcref(self, "_on_termination_intro_event")
 	
 	for path in paths:
 		var file = File.new()
@@ -572,6 +586,13 @@ func _load_json_tv_events(json_name: String, difficulty: String):
 						alarm_gradient_func,
 						[ag_side, ag_strength]
 					])
+				elif ev_name == "TerminationIntro":
+					_level.onetime_events.append([
+						time_sec,
+						-1,
+						term_intro_func,
+						[time_sec]
+					])
 
 func _parse_alert_level(raw: String) -> int:
 	var low = raw.to_lower()
@@ -670,6 +691,7 @@ func _on_alarm_event(target_raw: String = "all", params_raw: String = "off"):
 func _on_alarm_gradient_event(side_raw: String = "all", strength: float = 0.35):
 	if !_is_opt("qt_gameplay", "modcharts", true):
 		return
+	_intro_alarm_timer = 0.0
 	var target = side_raw.strip_edges().to_lower()
 	if target in ["both", ""]:
 		target = "all"
@@ -681,6 +703,17 @@ func _on_alarm_gradient_event(side_raw: String = "all", strength: float = 0.35):
 	var rise_dur = clamp(beat_sec * 1.4, 0.25, 0.65)
 	var fall_dur = clamp(beat_sec * 2.1, 0.4, 1.0)
 	breathe_alarm_led(target, peak_energy, "red", rise_dur, fall_dur)
+
+func _on_termination_intro_event(event_time: float = 0.0):
+	if !_is_opt("qt_gameplay", "modcharts", true):
+		return
+	if _last_intro_event_time >= 0.0 && abs(event_time - _last_intro_event_time) > 0.05:
+		_intro_alarm_dir = -_intro_alarm_dir
+	_last_intro_event_time = event_time
+	var beat_sec = Conductor.get_seconds_per_beat() if Conductor else 0.27
+	_intro_alarm_timer = max(beat_sec * 8.0, 1.5)
+	set_alarm_rotating("left", _intro_alarm_dir, 420.0, 5.0, "red")
+	set_alarm_rotating("right", -_intro_alarm_dir, 420.0, 5.0, "red")
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():
