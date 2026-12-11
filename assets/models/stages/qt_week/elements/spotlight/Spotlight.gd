@@ -173,16 +173,27 @@ static func parse_color(val, fallback: Color = Color.white) -> Color:
 		return Color(s)
 	return fallback
 
-func reset_state():
+func reset_state(duration: float = 0.0):
 	if _tween:
 		_tween.stop_all()
+		_tween.remove_all()
 	enabled = _initial_enabled
-	_cur_color = _initial_color
-	_cur_energy = _initial_energy if _initial_enabled else 0.0
-	_cur_yaw_deg = _initial_yaw
-	_cur_pitch_deg = _initial_pitch
-	_apply_head_aim()
-	_apply_visuals()
+	light_color = _initial_color
+	light_energy = _initial_energy
+	if duration <= 0.0 || !_tween:
+		_cur_color = _initial_color
+		_cur_energy = _initial_energy if _initial_enabled else 0.0
+		_cur_yaw_deg = _initial_yaw
+		_cur_pitch_deg = _initial_pitch
+		_apply_head_aim()
+		_apply_visuals()
+	else:
+		var target_e = _initial_energy if _initial_enabled else 0.0
+		_tween.interpolate_method(self, "_set_color_internal", _cur_color, _initial_color, duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_tween.interpolate_method(self, "_set_energy_internal", _cur_energy, target_e, duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_tween.interpolate_method(self, "_set_yaw_internal", _cur_yaw_deg, _initial_yaw, duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_tween.interpolate_method(self, "_set_pitch_internal", _cur_pitch_deg, _initial_pitch, duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+		_tween.start()
 
 func set_enabled(is_on: bool, duration: float = 0.0):
 	enabled = is_on
@@ -273,6 +284,27 @@ func pulse(color = null, duration: float = 0.3):
 	if _tween && duration > 0.0:
 		_tween.interpolate_method(self, "_set_energy_internal", peak_e, 0.0, duration, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		_tween.start()
+
+func breathe_light(color = null, peak_energy: float = 2.8, end_energy: float = 0.35, rise_duration: float = 0.55, fall_duration: float = 1.45):
+	var col = parse_color(color, _cur_color) if color != null else _cur_color
+	light_color = col
+	enabled = true
+	if _tween:
+		_tween.stop_all()
+		_tween.remove_all()
+		_tween.interpolate_method(self, "_set_color_internal", _cur_color, col, min(max(rise_duration, 0.05), 0.2), Tween.TRANS_SINE, Tween.EASE_OUT)
+		if rise_duration > 0.0:
+			_tween.interpolate_method(self, "_set_energy_internal", _cur_energy, peak_energy, rise_duration, Tween.TRANS_SINE, Tween.EASE_OUT)
+		else:
+			_cur_energy = peak_energy
+			_apply_visuals()
+		if fall_duration > 0.0:
+			_tween.interpolate_method(self, "_set_energy_internal", peak_energy, end_energy, fall_duration, Tween.TRANS_SINE, Tween.EASE_IN_OUT, max(rise_duration, 0.0))
+		_tween.start()
+	else:
+		_cur_color = col
+		_cur_energy = peak_energy
+		_apply_visuals()
 
 func set_head_aim(yaw_deg: float, pitch_deg: float, duration: float = 0.0):
 	if duration <= 0.0:

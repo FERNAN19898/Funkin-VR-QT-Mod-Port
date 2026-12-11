@@ -20,12 +20,12 @@ body_tint = Color( 0, 0, 0, 1 )
 [node name="Screen_Light" type="SpotLight" parent="."]
 transform = Transform( 1, 0, 0, 0, -1, 8.74228e-08, 0, -8.74228e-08, -1, 0, 0.279106, 0.238861 )
 light_color = Color( 1, 0, 0, 1 )
-light_energy = 8.0
+light_energy = 6.0
 light_bake_mode = 0
 shadow_enabled = true
 shadow_reverse_cull_face = true
 spot_range = 20.0
-spot_angle = 62.1709
+spot_angle = 60.0
 __meta__ = {
 "_edit_group_": true
 }

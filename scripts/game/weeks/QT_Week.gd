@@ -73,7 +73,7 @@ func set_songs():
 	if !song_json_names.empty():
 		return
 	
-	song_json_names = ["censory-overload", "termination"]
+	song_json_names = ["termination", "censory-overload", "termination"]
 	category = "qt"
 	extensions = ["ogg", "ogg", "ogg", "ogg"]
 	chart_type = SongChart.ChartType.SNIFF

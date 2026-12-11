@@ -136,6 +136,7 @@ func update(delta: float):
 		if _intro_alarm_timer <= 0.0:
 			_intro_alarm_timer = 0.0
 			turn_off_alarms("all")
+			reset_spotlights("all", 0.6)
 	
 	if _shake_timer > 0.0 && _stage:
 		_shake_timer -= delta
@@ -297,6 +298,16 @@ func pulse_spotlight(target = "all", color = null, duration: float = 0.3):
 	for sp in _resolve_spotlights(target):
 		if sp && sp.has_method("pulse"):
 			sp.pulse(color, duration)
+
+func breathe_spotlight(target = "all", color = null, peak_energy: float = 2.8, end_energy: float = 0.35, rise_duration: float = 0.55, fall_duration: float = 1.45):
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("breathe_light"):
+			sp.breathe_light(color, peak_energy, end_energy, rise_duration, fall_duration)
+
+func reset_spotlights(target = "all", duration: float = 0.0):
+	for sp in _resolve_spotlights(target):
+		if sp && sp.has_method("reset_state"):
+			sp.reset_state(duration)
 
 func aim_spotlight(target, yaw_deg: float, pitch_deg: float, duration: float = 0.0):
 	for sp in _resolve_spotlights(target):
@@ -707,13 +718,17 @@ func _on_alarm_gradient_event(side_raw: String = "all", strength: float = 0.35):
 func _on_termination_intro_event(event_time: float = 0.0):
 	if !_is_opt("qt_gameplay", "modcharts", true):
 		return
-	if _last_intro_event_time >= 0.0 && abs(event_time - _last_intro_event_time) > 0.05:
-		_intro_alarm_dir = -_intro_alarm_dir
+	var is_new_step = (_last_intro_event_time < 0.0) || (abs(event_time - _last_intro_event_time) > 0.05)
+	if !is_new_step:
+		return
+	_intro_alarm_dir = -_intro_alarm_dir if _last_intro_event_time >= 0.0 else 1
 	_last_intro_event_time = event_time
 	var beat_sec = Conductor.get_seconds_per_beat() if Conductor else 0.27
-	_intro_alarm_timer = max(beat_sec * 8.0, 1.5)
-	set_alarm_rotating("left", _intro_alarm_dir, 420.0, 5.0, "red")
-	set_alarm_rotating("right", -_intro_alarm_dir, 420.0, 5.0, "red")
+	var step_dur = max(beat_sec * 8.0, 1.5)
+	_intro_alarm_timer = step_dur
+	set_alarm_rotating("left", _intro_alarm_dir, 420.0, 16.0, "red")
+	set_alarm_rotating("right", -_intro_alarm_dir, 420.0, 16.0, "red")
+	breathe_spotlight("all", "red", 2.8, 0.35, step_dur * 0.28, step_dur * 0.65)
 
 func _on_saw_prepare(level: int = 1, also_alert: bool = false):
 	if !is_sawblade_enabled():

@@ -5,9 +5,9 @@
 
 [node name="Spotlight" type="Spatial"]
 script = ExtResource( 2 )
-light_color = Color( 1, 0.960784, 0.764706, 1 )
-light_energy = 16.0
-spot_range = 32.0
+light_color = Color( 0.854902, 0.854902, 0.854902, 1 )
+light_energy = 6.0
+spot_range = 28.0
 spot_angle = 12.0
 lens_emission_energy = 2.4
 
